@@ -278,21 +278,22 @@
   <div class="setup-card">
     <div class="setup-logo">TI</div>
     <h1 class="setup-title">Connect to GitHub</h1>
-    <p class="setup-sub">One-time setup. Your token is locked with your admin password before it is saved in this browser.</p>
+    <p class="setup-sub">One-time setup. Your token is locked with a password you choose before it is saved in this browser.</p>
     <div class="setup-steps">
       <div class="setup-step"><span class="setup-step-num">1</span><span>Go to <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">github.com/settings/personal-access-tokens/new</a></span></div>
       <div class="setup-step"><span class="setup-step-num">2</span><span>Repository access: <strong style="color:#e2e8f0">Only select repositories</strong> - choose <strong style="color:#e2e8f0">tanim-mse.github.io</strong></span></div>
       <div class="setup-step"><span class="setup-step-num">3</span><span>Permissions: <strong style="color:#e2e8f0">Contents</strong> - set to <strong style="color:#e2e8f0">Read and write</strong></span></div>
-      <div class="setup-step"><span class="setup-step-num">4</span><span>Copy the token (starts with <strong style="color:#c4b5fd">github_pat_</strong>), paste it below with your admin password</span></div>
+      <div class="setup-step"><span class="setup-step-num">4</span><span>Copy the token (starts with <strong style="color:#c4b5fd">github_pat_</strong>), paste it below and choose a password</span></div>
     </div>
     <div class="setup-field"><input type="password" id="tokenInput" placeholder="github_pat_xxxxxxxxxxxxxxxx" autocomplete="off"></div>
-    <div class="setup-field"><input type="password" id="setupPwInput" placeholder="Admin password (locks the token)" autocomplete="current-password"></div>
+    <div class="setup-field"><input type="password" id="setupPwInput" placeholder="Choose a password (14+ characters)" autocomplete="new-password"></div>
+    <div class="setup-field"><input type="password" id="setupPw2Input" placeholder="Repeat the password" autocomplete="new-password"></div>
     <p class="setup-error" id="setupError"></p>
     <button class="setup-btn" onclick="saveToken()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
       Connect & Save
     </button>
-    <p class="setup-note">Your token is encrypted with your admin password before it is stored in this browser. <a href="https://github.com/settings/tokens" target="_blank">Manage on GitHub →</a></p>
+    <p class="setup-note">Your token is encrypted with your password before it is stored in this browser. <a href="https://github.com/settings/tokens" target="_blank">Manage on GitHub →</a></p>
   </div>
 </div>
 
@@ -318,6 +319,7 @@
       <p class="login-error" id="loginError"></p>
       <button class="login-btn" onclick="attemptLogin()">Unlock Dashboard <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
     </div>
+    <a href="#" class="login-back" style="margin-top:14px" onclick="resetThisBrowser(); return false;">Forgot password? Disconnect this browser</a>
     <a href="index.html" class="login-back">← Back to Portfolio</a>
   </div>
 </div>
@@ -520,13 +522,13 @@
 
       <!-- SECURITY -->
       <div class="tab-pane" id="tab-security">
-        <div class="pane-header"><h2 class="pane-title">Security</h2><p class="pane-desc">Change your admin password.</p></div>
+        <div class="pane-header"><h2 class="pane-title">Security</h2><p class="pane-desc">Change the password that locks your GitHub token in this browser.</p></div>
         <div class="fields-grid" style="max-width:480px">
           <div class="field-group full"><label class="field-label">Current Password</label><input type="password" class="field-input" id="f_curPw"></div>
           <div class="field-group full"><label class="field-label">New Password</label><input type="password" class="field-input" id="f_newPw"></div>
           <div class="field-group full"><label class="field-label">Confirm Password</label><input type="password" class="field-input" id="f_newPw2"></div>
           <div class="field-group full"><button class="change-pw-btn" onclick="changePassword()">Update Password</button></div>
-          <div class="security-note full"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Password changes go live after clicking Save &amp; Publish.</div>
+          <div class="security-note full"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Takes effect immediately - no publish needed. The password is not stored on GitHub, and each browser keeps its own.</div>
         </div>
       </div>
 
@@ -580,19 +582,16 @@ const GITHUB_BRANCH = 'main';
 let adminData = {}, currentTab = 'profile', hasUnsaved = false;
 
 /* == TOKEN VAULT START == */
-/* The GitHub token is stored encrypted (AES-GCM, key from the admin password via PBKDF2). */
-/* While the admin is open it lives only in memory (GH_TOKEN), never as plain text on disk. */
+/* The GitHub token is stored encrypted (AES-GCM, key from your password via PBKDF2). */
+/* The password itself is stored nowhere: a wrong password simply fails to decrypt. */
+/* While the admin is open the token lives only in memory (GH_TOKEN). */
 const TOKEN_KEY = 'gh_token_enc';
 const TOKEN_PBKDF2_ITER = 600000;
+const MIN_PASSWORD_LENGTH = 14;
 let GH_TOKEN = '';
-let PENDING_TOKEN_PW = '';
 
 function _b64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
 function _unb64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
-async function _sha256Hex(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
 async function _tokenKeyFrom(pw, salt, iter) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -610,32 +609,43 @@ async function decryptToken(blob, pw) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(o.iv) }, key, _unb64(o.ct));
   return new TextDecoder().decode(pt);
 }
-/* Returns 'ok', 'none' (no token saved) or 'failed' (saved token cannot be unlocked). */
+/* Returns '' if the password is acceptable, otherwise a message saying what is wrong. */
+function passwordProblem(pw) {
+  if (!pw || pw.length < MIN_PASSWORD_LENGTH) return 'Password must be at least ' + MIN_PASSWORD_LENGTH + ' characters.';
+  if (/^(.)\1+$/.test(pw)) return 'Password cannot be one repeated character.';
+  if (/^[0-9]+$/.test(pw)) return 'Password cannot be only numbers.';
+  const low = pw.toLowerCase();
+  const common = ['password', '123456', 'qwerty', 'letmein', 'iloveyou'];
+  for (let i = 0; i < common.length; i++) { if (low.indexOf(common[i]) > -1) return 'Password contains a very common word. Use a random passphrase instead.'; }
+  return '';
+}
+/* Returns 'ok', 'none' (no token saved in this browser) or 'failed' (wrong password or damaged data). */
+/* This is the ONLY password check - it always has to really decrypt the saved token. */
 async function unlockToken(pw) {
-  if (GH_TOKEN) return 'ok';
   const enc = localStorage.getItem(TOKEN_KEY);
-  if (enc) {
-    try { GH_TOKEN = await decryptToken(enc, pw); } catch (e) { return 'failed'; }
-    try { localStorage.removeItem('gh_token'); } catch (e) {}
-    return 'ok';
-  }
-  const legacy = localStorage.getItem('gh_token');
-  if (legacy) {
-    try {
-      localStorage.setItem(TOKEN_KEY, await encryptToken(legacy, pw));
-      localStorage.removeItem('gh_token');
-      GH_TOKEN = legacy;
-      return 'ok';
-    } catch (e) { return 'failed'; }
-  }
-  return 'none';
+  if (!enc) return 'none';
+  try { GH_TOKEN = await decryptToken(enc, pw); } catch (e) { return 'failed'; }
+  try { localStorage.removeItem('gh_token'); } catch (e) {}
+  return 'ok';
+}
+/* "Forgot password?" link on the login screen: forget the saved token in this browser. */
+function resetThisBrowser() {
+  if (!confirm('Forget the saved GitHub token in this browser? You will need to paste your token again and choose a password.')) return;
+  try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem('gh_token'); } catch (e) {}
+  GH_TOKEN = '';
+  setLoginAttempts({ count: 0, lockedUntil: 0 });
+  document.getElementById('pwInput').value = '';
+  document.getElementById('loginError').textContent = '';
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('setupScreen').style.display = 'flex';
+  document.getElementById('setupError').textContent = '';
 }
 /* == TOKEN VAULT END == */
 
 
 /* ══ Startup ══ */
 function startup() {
-  if (!localStorage.getItem(TOKEN_KEY) && !localStorage.getItem('gh_token')) {
+  if (!localStorage.getItem(TOKEN_KEY)) {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('setupScreen').style.display = 'flex';
   }
@@ -651,35 +661,17 @@ function showTokenSetup() {
 async function saveToken() {
   const tokenEl = document.getElementById('tokenInput');
   const pwEl = document.getElementById('setupPwInput');
+  const pw2El = document.getElementById('setupPw2Input');
   const token = tokenEl.value.trim();
   const pw = pwEl.value;
   const err = document.getElementById('setupError');
   if (!token) { err.textContent = 'Please paste your token.'; return; }
-  if (!pw) { err.textContent = 'Please enter your admin password.'; return; }
   if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) { err.textContent = 'Token should start with github_pat_ - check and try again.'; return; }
-  const att = getLoginAttempts();
-  const now = Date.now();
-  if (att.lockedUntil && att.lockedUntil > now) {
-    err.textContent = 'Too many attempts. Try again in ' + Math.ceil((att.lockedUntil - now) / 60000) + ' min.';
-    return;
-  }
-  err.textContent = 'Checking password...';
+  const problem = passwordProblem(pw);
+  if (problem) { err.textContent = problem; return; }
+  if (pw !== pw2El.value) { err.textContent = 'The two passwords do not match.'; return; }
+  err.textContent = 'Verifying token...';
   try {
-    const hash = await _sha256Hex(pw);
-    if (hash !== getData().adminPassword) {
-      att.count = (att.count || 0) + 1;
-      if (att.count >= ADMIN_MAX_ATTEMPTS) {
-        att.lockedUntil = now + ADMIN_LOCKOUT_MS;
-        att.count = 0;
-        setLoginAttempts(att);
-        err.textContent = 'Too many failed attempts. Locked for 10 minutes.';
-      } else {
-        setLoginAttempts(att);
-        err.textContent = 'Incorrect password. ' + (ADMIN_MAX_ATTEMPTS - att.count) + ' attempts remaining.';
-      }
-      return;
-    }
-    err.textContent = 'Verifying token...';
     const res = await fetch('https://api.github.com/repos/' + GITHUB_OWNER + '/' + GITHUB_REPO, { headers: { Authorization: 'token ' + token, 'User-Agent': 'PortfolioAdmin' } });
     if (!res.ok) { err.textContent = (res.status === 401) ? 'Token invalid or expired.' : 'This token cannot access the repository.'; return; }
     let info = {};
@@ -689,18 +681,20 @@ async function saveToken() {
     const blob = await encryptToken(token, pw);
     localStorage.setItem(TOKEN_KEY, blob);
     localStorage.removeItem('gh_token');
-    GH_TOKEN = token;
+    GH_TOKEN = '';
     setLoginAttempts({ count: 0, lockedUntil: 0 });
     tokenEl.value = '';
     pwEl.value = '';
+    pw2El.value = '';
     err.textContent = '';
     document.getElementById('setupScreen').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     updateGithubStatus(true);
-    showToast('GitHub connected!', 'success');
+    showToast('GitHub connected! Now log in with your password.', 'success');
   } catch (e) { err.textContent = 'Something went wrong. Check your connection and try again.'; }
 }
-document.getElementById('setupPwInput').addEventListener('keydown', e => { if(e.key==='Enter') saveToken(); });
+document.getElementById('setupPwInput').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('setupPw2Input').focus(); });
+document.getElementById('setupPw2Input').addEventListener('keydown', e => { if(e.key==='Enter') saveToken(); });
 document.getElementById('tokenInput').addEventListener('keydown', e => { if(e.key==='Enter') saveToken(); });
 
 /* ══ Login ══ */
@@ -721,25 +715,19 @@ async function attemptLogin() {
   if (attempts.lockedUntil && attempts.lockedUntil > now) {
     const minutesLeft = Math.ceil((attempts.lockedUntil - now) / 60000);
     const err = document.getElementById('loginError');
-    err.textContent = `Too many attempts. Try again in ${minutesLeft} min.`;
+    err.textContent = 'Too many attempts. Try again in ' + minutesLeft + ' min.';
     return;
   }
   const pw = document.getElementById('pwInput').value;
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
-  const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-  const D = getData();
-  if (hash === D.adminPassword) {
-    const tk = await unlockToken(pw);
-    if (tk !== 'ok') {
-      setLoginAttempts({ count: 0, lockedUntil: 0 });
-      document.getElementById('pwInput').value = '';
-      document.getElementById('loginScreen').style.display = 'none';
-      document.getElementById('setupScreen').style.display = 'flex';
-      document.getElementById('setupError').textContent = (tk === 'failed')
-        ? 'Your saved token could not be unlocked with this password. Please paste your token again.'
-        : 'Please connect your GitHub token.';
-      return;
-    }
+  const tk = await unlockToken(pw);
+  if (tk === 'none') {
+    document.getElementById('pwInput').value = '';
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('setupScreen').style.display = 'flex';
+    document.getElementById('setupError').textContent = 'Please connect your GitHub token.';
+    return;
+  }
+  if (tk === 'ok') {
     document.getElementById('pwInput').value = '';
     // Reset attempts, start session
     setLoginAttempts({ count: 0, lockedUntil: 0 });
@@ -759,7 +747,7 @@ async function attemptLogin() {
     } else {
       setLoginAttempts(attempts);
       const err = document.getElementById('loginError');
-      err.textContent = `Incorrect password. ${ADMIN_MAX_ATTEMPTS - attempts.count} attempts remaining.`;
+      err.textContent = 'Incorrect password. ' + (ADMIN_MAX_ATTEMPTS - attempts.count) + ' attempts remaining.';
       document.getElementById('pwInput').classList.add('shake');
       setTimeout(() => { document.getElementById('pwInput').classList.remove('shake'); err.textContent=''; }, 1500);
     }
@@ -813,6 +801,7 @@ async function initDashboard() {
     } catch(e) { adminData = getData(); }
   } else { adminData = getData(); }
 
+  delete adminData.adminPassword;
   updateGithubStatus(!!token);
   _loading = true;
   loadProfile(); loadAbout(); loadSkills();
@@ -2675,6 +2664,7 @@ async function saveAndPublish() {
     if (!getRes.ok) throw new Error('Could not reach GitHub. Check your token.');
     const fileData = await getRes.json();
     document.getElementById('publishMsg').textContent = 'Pushing changes…';
+    delete adminData.adminPassword;
     const newContent = buildDataJS(adminData);
     verifyDataJS(newContent, adminData);
     const encoded = btoa(unescape(encodeURIComponent(newContent)));
@@ -2686,9 +2676,6 @@ async function saveAndPublish() {
     hasUnsaved = false;
     document.getElementById('unsavedBadge').style.display = 'none';
     saveData(adminData);
-    if (PENDING_TOKEN_PW) {
-      try { localStorage.setItem(TOKEN_KEY, await encryptToken(GH_TOKEN, PENDING_TOKEN_PW)); PENDING_TOKEN_PW = ''; } catch (e) {}
-    }
     showToast('✓ Published! Live for everyone in ~30 seconds.', 'success');
   } catch(err) {
     document.getElementById('publishOverlay').classList.remove('show');
@@ -2745,18 +2732,19 @@ function verifyDataJS(text, D) {
 function confirmReset(){showModal('Reset All Data','Restore defaults and publish to GitHub? Cannot be undone.',()=>{adminData=getData();initDashboard();markUnsaved();showToast('Reset to defaults — click Save & Publish to go live.','warning');},'danger');}
 
 async function changePassword() {
-  const cur=document.getElementById('f_curPw').value, nw=document.getElementById('f_newPw').value, nw2=document.getElementById('f_newPw2').value;
-  if(!cur){showToast('Enter your current password.','error');return;}
-  if(!nw||nw.length<4){showToast('New password must be at least 4 characters.','error');return;}
-  if(nw!==nw2){showToast('Passwords do not match.','error');return;}
-  const hashStr = async pw => { const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); };
-  const curHash = await hashStr(cur);
-  if(curHash !== adminData.adminPassword){showToast('Current password is incorrect.','error');return;}
-  adminData.adminPassword = await hashStr(nw);
-  PENDING_TOKEN_PW = nw;
-  markUnsaved();
-  document.getElementById('f_curPw').value=''; document.getElementById('f_newPw').value=''; document.getElementById('f_newPw2').value='';
-  showToast('Password updated — click Save & Publish to go live.','success');
+  const cur = document.getElementById('f_curPw').value, nw = document.getElementById('f_newPw').value, nw2 = document.getElementById('f_newPw2').value;
+  if (!cur) { showToast('Enter your current password.', 'error'); return; }
+  const problem = passwordProblem(nw);
+  if (problem) { showToast(problem, 'error'); return; }
+  if (nw !== nw2) { showToast('Passwords do not match.', 'error'); return; }
+  let token = '';
+  try { token = await decryptToken(localStorage.getItem(TOKEN_KEY) || '', cur); } catch (e) { showToast('Current password is incorrect.', 'error'); return; }
+  try { localStorage.setItem(TOKEN_KEY, await encryptToken(token, nw)); } catch (e) { showToast('Could not save the new password. Nothing was changed.', 'error'); return; }
+  GH_TOKEN = token;
+  document.getElementById('f_curPw').value = '';
+  document.getElementById('f_newPw').value = '';
+  document.getElementById('f_newPw2').value = '';
+  showToast('Password updated for this browser. Use it the next time you log in.', 'success');
 }
 
 let modalCb=null;
