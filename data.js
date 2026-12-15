@@ -3225,7 +3225,7 @@ const DEFAULT_DATA = {
     "accentColor": "#06b6d4",
     "fontSize": "17px"
   },
-  "adminPassword": "275056c26a6b4fb1f5e49cd8a8e0f69f5c29b84055a6d3875be68edc820c6c75",
+  "adminPassword": "1fbb3f0a53cea860751b76a7e45cb3799ed8c93f62707e6fc4137a3a3d7f5aed",
   "orcid": "",
   "scholar": "",
   "twitter": "",
