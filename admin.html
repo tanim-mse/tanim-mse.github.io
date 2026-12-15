@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://res.cloudinary.com https://i.ibb.co; connect-src https://api.github.com https://api.cloudinary.com; frame-src https://www.youtube.com https://player.vimeo.com; worker-src blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<script>
+/* Clickjacking guard: never run inside someone else's page. */
+if (window.top !== window.self) {
+  document.documentElement.style.display = 'none';
+  try { window.top.location.href = window.self.location.href; } catch (e) {}
+}
+</script>
 <meta name="robots" content="noindex, nofollow">
 <title>Admin Panel — Tanim Portfolio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
