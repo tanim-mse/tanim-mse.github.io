@@ -278,20 +278,21 @@
   <div class="setup-card">
     <div class="setup-logo">TI</div>
     <h1 class="setup-title">Connect to GitHub</h1>
-    <p class="setup-sub">One-time setup. Your token is saved privately in your browser only.</p>
+    <p class="setup-sub">One-time setup. Your token is locked with your admin password before it is saved in this browser.</p>
     <div class="setup-steps">
-      <div class="setup-step"><span class="setup-step-num">1</span><span>Go to <a href="https://github.com/settings/tokens" target="_blank">github.com/settings/tokens</a></span></div>
-      <div class="setup-step"><span class="setup-step-num">2</span><span>Click <strong style="color:#e2e8f0">Generate new token (classic)</strong></span></div>
-      <div class="setup-step"><span class="setup-step-num">3</span><span>Set expiration: <strong style="color:#e2e8f0">No expiration</strong> — check the <strong style="color:#e2e8f0">repo</strong> checkbox</span></div>
-      <div class="setup-step"><span class="setup-step-num">4</span><span>Copy the token (starts with <strong style="color:#c4b5fd">ghp_</strong>), paste below</span></div>
+      <div class="setup-step"><span class="setup-step-num">1</span><span>Go to <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">github.com/settings/personal-access-tokens/new</a></span></div>
+      <div class="setup-step"><span class="setup-step-num">2</span><span>Repository access: <strong style="color:#e2e8f0">Only select repositories</strong> - choose <strong style="color:#e2e8f0">tanim-mse.github.io</strong></span></div>
+      <div class="setup-step"><span class="setup-step-num">3</span><span>Permissions: <strong style="color:#e2e8f0">Contents</strong> - set to <strong style="color:#e2e8f0">Read and write</strong></span></div>
+      <div class="setup-step"><span class="setup-step-num">4</span><span>Copy the token (starts with <strong style="color:#c4b5fd">github_pat_</strong>), paste it below with your admin password</span></div>
     </div>
-    <div class="setup-field"><input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"></div>
+    <div class="setup-field"><input type="password" id="tokenInput" placeholder="github_pat_xxxxxxxxxxxxxxxx" autocomplete="off"></div>
+    <div class="setup-field"><input type="password" id="setupPwInput" placeholder="Admin password (locks the token)" autocomplete="current-password"></div>
     <p class="setup-error" id="setupError"></p>
     <button class="setup-btn" onclick="saveToken()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
       Connect & Save
     </button>
-    <p class="setup-note">Token stored in browser localStorage only. <a href="https://github.com/settings/tokens" target="_blank">Manage on GitHub →</a></p>
+    <p class="setup-note">Your token is encrypted with your admin password before it is stored in this browser. <a href="https://github.com/settings/tokens" target="_blank">Manage on GitHub →</a></p>
   </div>
 </div>
 
@@ -578,9 +579,63 @@ const GITHUB_BRANCH = 'main';
 
 let adminData = {}, currentTab = 'profile', hasUnsaved = false;
 
+/* == TOKEN VAULT START == */
+/* The GitHub token is stored encrypted (AES-GCM, key from the admin password via PBKDF2). */
+/* While the admin is open it lives only in memory (GH_TOKEN), never as plain text on disk. */
+const TOKEN_KEY = 'gh_token_enc';
+const TOKEN_PBKDF2_ITER = 600000;
+let GH_TOKEN = '';
+let PENDING_TOKEN_PW = '';
+
+function _b64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+function _unb64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+async function _sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function _tokenKeyFrom(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptToken(token, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await _tokenKeyFrom(pw, salt, TOKEN_PBKDF2_ITER);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(token)));
+  return JSON.stringify({ v: 1, iter: TOKEN_PBKDF2_ITER, salt: _b64(salt), iv: _b64(iv), ct: _b64(ct) });
+}
+async function decryptToken(blob, pw) {
+  const o = JSON.parse(blob);
+  const key = await _tokenKeyFrom(pw, _unb64(o.salt), o.iter);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(o.iv) }, key, _unb64(o.ct));
+  return new TextDecoder().decode(pt);
+}
+/* Returns 'ok', 'none' (no token saved) or 'failed' (saved token cannot be unlocked). */
+async function unlockToken(pw) {
+  if (GH_TOKEN) return 'ok';
+  const enc = localStorage.getItem(TOKEN_KEY);
+  if (enc) {
+    try { GH_TOKEN = await decryptToken(enc, pw); } catch (e) { return 'failed'; }
+    try { localStorage.removeItem('gh_token'); } catch (e) {}
+    return 'ok';
+  }
+  const legacy = localStorage.getItem('gh_token');
+  if (legacy) {
+    try {
+      localStorage.setItem(TOKEN_KEY, await encryptToken(legacy, pw));
+      localStorage.removeItem('gh_token');
+      GH_TOKEN = legacy;
+      return 'ok';
+    } catch (e) { return 'failed'; }
+  }
+  return 'none';
+}
+/* == TOKEN VAULT END == */
+
+
 /* ══ Startup ══ */
 function startup() {
-  if (!localStorage.getItem('gh_token')) {
+  if (!localStorage.getItem(TOKEN_KEY) && !localStorage.getItem('gh_token')) {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('setupScreen').style.display = 'flex';
   }
@@ -594,22 +649,58 @@ function showTokenSetup() {
 }
 
 async function saveToken() {
-  const token = document.getElementById('tokenInput').value.trim();
+  const tokenEl = document.getElementById('tokenInput');
+  const pwEl = document.getElementById('setupPwInput');
+  const token = tokenEl.value.trim();
+  const pw = pwEl.value;
   const err = document.getElementById('setupError');
   if (!token) { err.textContent = 'Please paste your token.'; return; }
-  if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) { err.textContent = 'Token should start with ghp_ — check and try again.'; return; }
-  err.textContent = 'Verifying…';
+  if (!pw) { err.textContent = 'Please enter your admin password.'; return; }
+  if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) { err.textContent = 'Token should start with github_pat_ - check and try again.'; return; }
+  const att = getLoginAttempts();
+  const now = Date.now();
+  if (att.lockedUntil && att.lockedUntil > now) {
+    err.textContent = 'Too many attempts. Try again in ' + Math.ceil((att.lockedUntil - now) / 60000) + ' min.';
+    return;
+  }
+  err.textContent = 'Checking password...';
   try {
-    const res = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`, { headers: { Authorization: `token ${token}`, 'User-Agent': 'PortfolioAdmin' } });
-    if (!res.ok) { err.textContent = 'Token invalid or repo not found.'; return; }
-    localStorage.setItem('gh_token', token);
+    const hash = await _sha256Hex(pw);
+    if (hash !== getData().adminPassword) {
+      att.count = (att.count || 0) + 1;
+      if (att.count >= ADMIN_MAX_ATTEMPTS) {
+        att.lockedUntil = now + ADMIN_LOCKOUT_MS;
+        att.count = 0;
+        setLoginAttempts(att);
+        err.textContent = 'Too many failed attempts. Locked for 10 minutes.';
+      } else {
+        setLoginAttempts(att);
+        err.textContent = 'Incorrect password. ' + (ADMIN_MAX_ATTEMPTS - att.count) + ' attempts remaining.';
+      }
+      return;
+    }
+    err.textContent = 'Verifying token...';
+    const res = await fetch('https://api.github.com/repos/' + GITHUB_OWNER + '/' + GITHUB_REPO, { headers: { Authorization: 'token ' + token, 'User-Agent': 'PortfolioAdmin' } });
+    if (!res.ok) { err.textContent = (res.status === 401) ? 'Token invalid or expired.' : 'This token cannot access the repository.'; return; }
+    let info = {};
+    try { info = await res.json(); } catch (e) {}
+    if (info && info.permissions && info.permissions.push === false) { err.textContent = 'This token can only read the repository. It needs Contents: Read and write.'; return; }
+    err.textContent = 'Locking token...';
+    const blob = await encryptToken(token, pw);
+    localStorage.setItem(TOKEN_KEY, blob);
+    localStorage.removeItem('gh_token');
+    GH_TOKEN = token;
+    setLoginAttempts({ count: 0, lockedUntil: 0 });
+    tokenEl.value = '';
+    pwEl.value = '';
     err.textContent = '';
     document.getElementById('setupScreen').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
     updateGithubStatus(true);
     showToast('GitHub connected!', 'success');
-  } catch(e) { err.textContent = 'Network error. Check your connection.'; }
+  } catch (e) { err.textContent = 'Something went wrong. Check your connection and try again.'; }
 }
+document.getElementById('setupPwInput').addEventListener('keydown', e => { if(e.key==='Enter') saveToken(); });
 document.getElementById('tokenInput').addEventListener('keydown', e => { if(e.key==='Enter') saveToken(); });
 
 /* ══ Login ══ */
@@ -638,6 +729,18 @@ async function attemptLogin() {
   const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
   const D = getData();
   if (hash === D.adminPassword) {
+    const tk = await unlockToken(pw);
+    if (tk !== 'ok') {
+      setLoginAttempts({ count: 0, lockedUntil: 0 });
+      document.getElementById('pwInput').value = '';
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('setupScreen').style.display = 'flex';
+      document.getElementById('setupError').textContent = (tk === 'failed')
+        ? 'Your saved token could not be unlocked with this password. Please paste your token again.'
+        : 'Please connect your GitHub token.';
+      return;
+    }
+    document.getElementById('pwInput').value = '';
     // Reset attempts, start session
     setLoginAttempts({ count: 0, lockedUntil: 0 });
     try { sessionStorage.setItem('adminSessionExpiry', String(Date.now() + ADMIN_SESSION_MS)); } catch {}
@@ -693,7 +796,7 @@ function updateGithubStatus(ok) {
 
 /* ══ Init — fetch live data from GitHub ══ */
 async function initDashboard() {
-  const token = localStorage.getItem('gh_token');
+  const token = GH_TOKEN;
   if (token) {
     try {
       const res = await fetch(
@@ -2562,7 +2665,7 @@ function collectCurrentTab() {
 /* ══ Save & Publish ══ */
 async function saveAndPublish() {
   collectCurrentTab();
-  const token = localStorage.getItem('gh_token');
+  const token = GH_TOKEN;
   if (!token) { showToast('GitHub not connected — click the status button to set up.','error'); return; }
   document.getElementById('publishOverlay').classList.add('show');
   document.getElementById('publishMsg').textContent = 'Connecting to GitHub…';
@@ -2583,6 +2686,9 @@ async function saveAndPublish() {
     hasUnsaved = false;
     document.getElementById('unsavedBadge').style.display = 'none';
     saveData(adminData);
+    if (PENDING_TOKEN_PW) {
+      try { localStorage.setItem(TOKEN_KEY, await encryptToken(GH_TOKEN, PENDING_TOKEN_PW)); PENDING_TOKEN_PW = ''; } catch (e) {}
+    }
     showToast('✓ Published! Live for everyone in ~30 seconds.', 'success');
   } catch(err) {
     document.getElementById('publishOverlay').classList.remove('show');
@@ -2647,6 +2753,7 @@ async function changePassword() {
   const curHash = await hashStr(cur);
   if(curHash !== adminData.adminPassword){showToast('Current password is incorrect.','error');return;}
   adminData.adminPassword = await hashStr(nw);
+  PENDING_TOKEN_PW = nw;
   markUnsaved();
   document.getElementById('f_curPw').value=''; document.getElementById('f_newPw').value=''; document.getElementById('f_newPw2').value='';
   showToast('Password updated — click Save & Publish to go live.','success');
