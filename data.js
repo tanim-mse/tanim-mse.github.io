@@ -3234,10 +3234,6 @@ const DEFAULT_DATA = {
 };
 
 function getData() {
-  try {
-    const saved = localStorage.getItem('portfolioData');
-    if (saved) { const parsed = JSON.parse(saved); return deepMerge(DEFAULT_DATA, parsed); }
-  } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_DATA));
 }
 
