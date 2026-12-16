@@ -3213,7 +3213,7 @@ const DEFAULT_DATA = {
   "researchInterests": [
     "Nanomaterials and Nanotechnology",
     "Sustainable and Green Materials",
-    "Energy Storage Materials"
+    "Composite"
   ],
   "publications": [],
   "email": "tanim97@proton.me",
