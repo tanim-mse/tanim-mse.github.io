@@ -97,14 +97,8 @@ h1,h2,h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.02
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .login-logo {
+  display: block;
   width: 60px; height: 60px;
-  border-radius: 16px;
-  background: var(--grad);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-head);
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: #fff;
   margin: 0 auto 20px;
 }
 .login-title { font-size: 1.7rem; color: var(--text-bright); margin-bottom: 6px; }
@@ -203,14 +197,8 @@ h1,h2,h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.02
   flex-shrink: 0;
 }
 .sidebar-logo {
+  display: block;
   width: 38px; height: 38px;
-  border-radius: 10px;
-  background: var(--grad);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-head);
-  font-size: 1rem;
-  font-weight: 800;
-  color: #fff;
   flex-shrink: 0;
 }
 .sidebar-title { font-family: var(--font-head); font-size: 0.95rem; font-weight: 700; color: var(--text-bright); display: block; }
@@ -250,14 +238,8 @@ h1,h2,h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.02
 }
 .sidebar-user { display: flex; align-items: center; gap: 10px; }
 .sidebar-avatar {
+  display: block;
   width: 36px; height: 36px;
-  border-radius: 10px;
-  background: rgba(124,58,237,0.2);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-head);
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #c4b5fd;
   flex-shrink: 0;
 }
 .sidebar-uname { font-size: 0.88rem; font-weight: 600; color: var(--text-bright); }
