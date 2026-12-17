@@ -326,7 +326,7 @@ if (window.top !== window.self) {
         </button>
       </div>
       <p class="login-error" id="loginError"></p>
-      <button class="login-btn" onclick="attemptLogin()">Unlock Dashboard <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+      <button class="login-btn" id="loginBtn" onclick="attemptLogin()">Unlock Dashboard <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
     </div>
     <a href="#" class="login-back" style="margin-top:14px" onclick="resetThisBrowser(); return false;">Forgot password? Disconnect this browser</a>
     <a href="index.html" class="login-back">← Back to Portfolio</a>
@@ -727,8 +727,25 @@ async function attemptLogin() {
     err.textContent = 'Too many attempts. Try again in ' + minutesLeft + ' min.';
     return;
   }
+  const loginBtn = document.getElementById('loginBtn');
+  if (loginBtn.disabled) return;
   const pw = document.getElementById('pwInput').value;
-  const tk = await unlockToken(pw);
+  const loginBtnHTML = loginBtn.innerHTML;
+  loginBtn.style.minWidth = loginBtn.offsetWidth + 'px';
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'Unlocking...';
+  loginBtn.style.opacity = '0.7';
+  loginBtn.style.cursor = 'wait';
+  await new Promise(r => setTimeout(r, 30));
+  let tk;
+  try { tk = await unlockToken(pw); }
+  finally {
+    loginBtn.disabled = false;
+    loginBtn.innerHTML = loginBtnHTML;
+    loginBtn.style.minWidth = '';
+    loginBtn.style.opacity = '';
+    loginBtn.style.cursor = '';
+  }
   if (tk === 'none') {
     document.getElementById('pwInput').value = '';
     document.getElementById('loginScreen').style.display = 'none';
