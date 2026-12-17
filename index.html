@@ -1831,6 +1831,14 @@ function safeImageURL(u) {
   if (lower.startsWith('data:') && !lower.startsWith('data:image/')) return '';
   return s;
 }
+// Speed: ask Cloudinary for a smaller, modern-format copy of an image.
+// The original upload is untouched. Only plain Cloudinary links (no existing options) are changed.
+function optImg(u, w) {
+  const s = safeImageURL(u);
+  const m = /^(https:\/\/res\.cloudinary\.com\/[^\/]+\/image\/upload\/)(v\d+\/.+)$/.exec(s);
+  if (!m) return s;
+  return m[1] + 'f_auto,q_auto,c_limit,w_' + w + '/' + m[2];
+}
 function stripHtml(s) {
   const d = document.createElement('div'); d.innerHTML = s || '';
   return d.textContent || d.innerText || '';
@@ -1852,8 +1860,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, W() / H(), 0.1, 100);
 camera.position.set(0, 0, 12);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const LITE_GPU = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: !LITE_GPU, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE_GPU ? 1.5 : 2));
 renderer.setSize(W(), H());
 renderer.setClearColor(0x000000, 0);
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2442,7 +2451,7 @@ function renderAbout() {
   // Photo
   const photo = $('#aboutPhoto');
   if (d.photoURL) {
-    photo.innerHTML = `<img src="${esc(safeImageURL(d.photoURL))}" alt="${esc(d.name || 'Portrait')}">
+    photo.innerHTML = `<img src="${esc(optImg(d.photoURL, 900))}" alt="${esc(d.name || 'Portrait')}" loading="lazy" decoding="async">
       <div class="about-photo-cap"><span>FIG. 01</span><span>${esc(d.name || 'Tanim')}</span></div>`;
   } else {
     photo.innerHTML = `<div class="about-photo-empty">${(d.name || 'T').charAt(0).toLowerCase()}</div>
@@ -2567,7 +2576,7 @@ function openProject(idx) {
   const statusClass = status === 'Completed' ? '' : status === 'Paused' ? 'paused' : 'ongoing';
 
   const featHTML = p.featuredImage
-    ? `<div class="pd-feat"><img src="${esc(safeImageURL(p.featuredImage))}" alt=""></div>` : '';
+    ? `<div class="pd-feat"><img src="${esc(optImg(p.featuredImage, 1600))}" alt="" decoding="async"></div>` : '';
   const bodyHTML = (p.blocks && p.blocks.length)
     ? renderBlocksToHTML(p.blocks)
     : (p.desc || '<p>No content yet.</p>');
@@ -2635,7 +2644,7 @@ function renderBlocksToHTML(blocks) {
     if (b.type === 'image' && b.src) {
       const w = b.size === 'small' ? '50%' : b.size === 'full' ? '100%' : '78%';
       return `<div class="fig-wrap">
-        <img src="${esc(safeImageURL(b.src))}" style="max-width: ${w};">
+        <img src="${esc(optImg(b.src, 1600))}" style="max-width: ${w};" loading="lazy" decoding="async">
         ${b.caption ? `<div class="fig-cap">${esc(b.caption)}</div>` : ''}
       </div>`;
     }
