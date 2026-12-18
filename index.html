@@ -319,7 +319,7 @@ html.lenis, html.lenis body { height: auto; }
   color: var(--paper-faint);
   margin-bottom: 24px;
   opacity: 0;
-  animation: introFade 800ms ease 200ms forwards;
+  animation: introFade 800ms ease 2600ms forwards;
 }
 .intro-name {
   font-family: var(--serif);
@@ -358,7 +358,7 @@ html.lenis, html.lenis body { height: auto; }
   text-transform: uppercase;
   color: var(--paper-mute);
   opacity: 0;
-  animation: introFade 800ms ease 1700ms forwards;
+  animation: introFade 800ms ease 3000ms forwards;
 }
 .intro-bar {
   position: absolute;
@@ -373,7 +373,7 @@ html.lenis, html.lenis body { height: auto; }
   width: 100%;
   background: var(--accent);
   transform: translateX(-100%);
-  animation: introBar 2400ms cubic-bezier(0.7, 0, 0.3, 1) 600ms forwards;
+  animation: introBar 5000ms cubic-bezier(0.7, 0, 0.3, 1) 400ms forwards;
 }
 @keyframes introFade { to { opacity: 1; } }
 @keyframes introChar { to { opacity: 1; transform: translateY(0); filter: blur(0); } }
@@ -1605,6 +1605,38 @@ html.lenis, html.lenis body { height: auto; }
 /* Utility */
 .hidden { display: none !important; }
 .fade-out { opacity: 0; transition: opacity 400ms ease; }
+
+/* ---- OPENING: 25 atoms fly in from outside and assemble the logo ---- */
+.intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
+.intro-logo { width: clamp(120px, 24vmin, 230px); height: clamp(120px, 24vmin, 230px); flex: none; }
+.intro-mark, .intro-tag { position: relative; z-index: 1; }
+.intro.rel .intro-mark, .intro.rel .intro-tag { animation: introOut 700ms ease forwards; }
+@keyframes introOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---- TYPEWRITER: letters flash lavender then settle; the cursor is a small atom ---- */
+.tw { opacity: 0; }
+.tw.on { opacity: 1; animation: twFlash 700ms ease-out; }
+@keyframes twFlash {
+  from { color: var(--accent); text-shadow: 0 0 16px rgba(183, 148, 246, 0.7); }
+  to   { text-shadow: 0 0 0 rgba(183, 148, 246, 0); }
+}
+.tw-done .tw { opacity: 1 !important; animation: none !important; }
+.tw-cur { display: inline-block; width: 0; height: 0; position: relative; vertical-align: baseline; pointer-events: none; }
+.tw-cur i {
+  position: absolute; left: var(--cl, 3px); bottom: var(--cb, 4px);
+  width: var(--cs, 6px); height: var(--cs, 6px); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3eaff 0, #b794f6 45%, #7c3aed 100%);
+  box-shadow: 0 0 10px 1px rgba(124, 58, 237, 0.75);
+  animation: twBlink 1100ms ease-in-out infinite;
+}
+.tw-cur.typing i { animation: none; }
+.tw-cur.out i { opacity: 0; transition: opacity 700ms ease; animation: none; }
+@keyframes twBlink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.25; transform: scale(0.7); } }
+.hero-left .hero-meta { transition: opacity 900ms ease, transform 900ms ease; }
+.hero-left.tw-hold .hero-meta { opacity: 0; transform: translateY(10px); }
+
+/* ---- typewriter safety net + section typing ---- */
+.tw-all .tw { opacity: 1 !important; animation: none !important; }
 </style>
 </head>
 <body>
@@ -1613,14 +1645,188 @@ html.lenis, html.lenis body { height: auto; }
      INTRO — restrained 3.5s sequence
      ════════════════════════════════════════════════════════════════ -->
 <div class="intro" id="intro">
+  <canvas class="intro-canvas" id="introCanvas"></canvas>
   <button class="intro-skip" id="introSkip">Skip</button>
   <div class="intro-mark">An Atom of Restraint</div>
-  <h1 class="intro-name" aria-label="Tanim">
-    <span class="ch">T</span><span class="ch">a</span><span class="ch">n</span><span class="ch">i</span><span class="ch">m</span><span class="punct">.</span>
-  </h1>
+  <div class="intro-logo" id="introLogo"></div>
   <div class="intro-tag">Materials Science · RUET · Est. 2025</div>
   <div class="intro-bar"></div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('intro');
+  var cv = document.getElementById('introCanvas');
+  var logo = document.getElementById('introLogo');
+  var skip = document.getElementById('introSkip');
+  if (!el || !cv || !logo) return;
+  var DUR = 5600, REL = 4600;            /* total length, moment the atoms leave */
+  window.__introMs = DUR;
+  function endNow() { if (!el.classList.contains('gone')) el.classList.add('gone'); }
+  function finishIntro() { if (window.__introEnd) window.__introEnd(); else { window.__introWants = true; endNow(); } }
+  if (skip) skip.addEventListener('click', endNow);
+  setTimeout(function () { if (document.body.contains(el)) finishIntro(); }, DUR + 2500);
+  var ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function eo3(v) { return 1 - Math.pow(1 - v, 3); }
+  function eo4(v) { return 1 - Math.pow(1 - v, 4); }
+  function ei3(v) { return v * v * v; }
+
+  /* the logo: 5x5 lattice, T = top row + centre column (9 bright atoms), 16 faint atoms */
+  var G = [10, 21, 32, 43, 54];
+  var T = [[10, 10], [21, 10], [32, 10], [43, 10], [54, 10], [32, 21], [32, 32], [32, 43], [32, 54]];
+  var BONDS = [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [6, 7], [7, 8]];
+  var atoms = [];
+  T.forEach(function (p, i) {
+    atoms.push({ x: p[0], y: p[1], t: true, r: i === 2 ? 5.3 : 4.3, col: i === 2 ? '#b794f6' : '#f5f1ea', delay: 650 + i * 105, dur: 1150 });
+  });
+  G.forEach(function (gx) {
+    G.forEach(function (gy) {
+      var inT = T.some(function (p) { return p[0] === gx && p[1] === gy; });
+      if (!inT) atoms.push({ x: gx, y: gy, t: false, r: 1.8, col: '#f5f1ea', delay: 80 + rnd() * 760, dur: 1250 + rnd() * 350 });
+    });
+  });
+  atoms.forEach(function (a) {
+    a.ang = rnd() * 6.2832; a.bend = (rnd() - 0.5) * 0.9; a.ph = rnd() * 6.2832;
+    a.sx = rnd() - 0.5; a.sy = rnd() - 0.5; a.land = a.delay + a.dur;
+  });
+
+  var W = 0, H = 0, dpr = 1, ox = 0, oy = 0, sc = 1, relDone = false;
+  function fit() {
+    var d = Math.min(window.devicePixelRatio || 1, 2);
+    if (W !== window.innerWidth || H !== window.innerHeight || d !== dpr) {
+      dpr = d; W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    var r = logo.getBoundingClientRect();
+    sc = r.width / 64; ox = r.left; oy = r.top;
+  }
+
+  /* where atom a is at time t (flight in, then release towards the crystal) */
+  function pos(a, t) {
+    var p = cl((t - a.delay) / a.dur);
+    var tx = ox + a.x * sc, ty = oy + a.y * sc;
+    var R = Math.max(W, H) * 0.62 + 120;
+    var sx = W / 2 + Math.cos(a.ang) * R, sy = H / 2 + Math.sin(a.ang) * R;
+    var dx = tx - sx, dy = ty - sy, dist = Math.hypot(dx, dy) || 1;
+    var qx = (sx + tx) / 2 - dy / dist * a.bend * dist * 0.5;
+    var qy = (sy + ty) / 2 + dx / dist * a.bend * dist * 0.5;
+    var s = eo4(p), k = 1 - s;
+    var x = k * k * sx + 2 * k * s * qx + s * s * tx;
+    var y = k * k * sy + 2 * k * s * qy + s * s * ty;
+    var j = (1 - p) * (1 - p) * 12;
+    x += j * Math.sin(t * 0.011 + a.ph); y += j * Math.cos(t * 0.0097 + a.ph * 1.7);
+    return { x: x, y: y, p: p };
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r); ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+  }
+
+  function draw(t) {
+    fit();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var u = cl((t - REL) / (DUR - REL)), ue = ei3(u);
+    if (t >= REL && !relDone) { relDone = true; el.classList.add('rel'); }
+    var fade = 1 - cl(ue * 1.7);
+    var cx = W > 900 ? W * 0.725 : W * 0.5, cy = H * 0.5;
+    var P = atoms.map(function (a) {
+      var q = pos(a, t), x = q.x, y = q.y, r = a.r * sc, al, rr;
+      if (a.t) { al = 1; rr = r * (0.55 + 0.45 * eo3(q.p)); }
+      else { al = 0.3 + 0.45 * (1 - eo3(q.p)); rr = Math.max(1.3, r); }
+      al *= cl(q.p * 5);
+      if (u > 0) {
+        var tx = cx + a.sx * H * 0.45, ty = cy + a.sy * H * 0.55;
+        var sw = Math.sin(ue * Math.PI) * 60 * a.bend;
+        x = x + (tx - x) * ue + sw; y = y + (ty - y) * ue - sw;
+        rr *= 1 - 0.55 * ue; al *= 1 - cl((ue - 0.35) / 0.65);
+      }
+      return { x: x, y: y, r: rr, al: al, p: q.p, a: a };
+    });
+
+    /* faint lattice lines and the border that draws itself */
+    var lat = eo3(cl((t - 1700) / 800)) * fade;
+    if (lat > 0) {
+      ctx.strokeStyle = 'rgba(183,148,246,' + (0.16 * lat) + ')'; ctx.lineWidth = sc;
+      ctx.beginPath();
+      G.forEach(function (g) {
+        ctx.moveTo(ox + g * sc, oy + 10 * sc); ctx.lineTo(ox + g * sc, oy + 54 * sc);
+        ctx.moveTo(ox + 10 * sc, oy + g * sc); ctx.lineTo(ox + 54 * sc, oy + g * sc);
+      });
+      ctx.stroke();
+    }
+    var bp = eo3(cl((t - 2000) / 900));
+    if (bp > 0 && fade > 0) {
+      var per = (36 * 4 + 2 * Math.PI * 13) * sc;
+      ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc);
+      ctx.setLineDash([per / sc * bp, per / sc * 2]); ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(183,148,246,' + (0.45 * fade) + ')';
+      roundRect(1, 1, 62, 62, 13); ctx.stroke(); ctx.restore();
+    }
+
+    /* streaks behind atoms that are still flying */
+    P.forEach(function (o) {
+      if (o.p > 0 && o.p < 1) {
+        var b = pos(o.a, t - 90);
+        ctx.strokeStyle = 'rgba(245,241,234,' + (0.3 * (1 - o.p)) + ')'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    });
+
+    /* lavender bonds of the T, growing once both atoms have landed */
+    ctx.lineCap = 'round'; ctx.lineWidth = 3.8 * sc;
+    BONDS.forEach(function (b) {
+      var A = P[b[0]], B = P[b[1]];
+      var q = eo3(cl((t - (Math.max(A.a.land, B.a.land) - 120)) / 360));
+      if (q > 0 && fade > 0) {
+        ctx.strokeStyle = 'rgba(183,148,246,' + (0.95 * fade) + ')';
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(A.x + (B.x - A.x) * q, A.y + (B.y - A.y) * q); ctx.stroke();
+      }
+    });
+    ctx.lineCap = 'butt';
+
+    /* the atoms: faint ones first, bright T on top, soft flash when each lands */
+    [false, true].forEach(function (bright) {
+      P.forEach(function (o) {
+        if (o.a.t !== bright || o.al <= 0.01) return;
+        var g = (t - o.a.land) / 450;
+        if (bright && g > 0 && g < 1 && u === 0) {
+          var gr = o.r * (2.2 + 2 * g);
+          var rg = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, gr);
+          rg.addColorStop(0, 'rgba(183,148,246,' + (0.5 * (1 - g)) + ')'); rg.addColorStop(1, 'rgba(183,148,246,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(o.x, o.y, gr, 0, 6.2832); ctx.fill();
+        }
+        ctx.globalAlpha = o.al; ctx.fillStyle = o.a.col;
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    });
+
+    /* one ring from the junction atom: the first crystal has formed */
+    var pj = (t - (atoms[2].land + 150)) / 900;
+    if (pj > 0 && pj < 1 && fade > 0) {
+      ctx.strokeStyle = 'rgba(183,148,246,' + (0.5 * (1 - pj) * fade) + ')'; ctx.lineWidth = 1.4 * sc;
+      ctx.beginPath(); ctx.arc(P[2].x, P[2].y, (5.3 + 19 * eo3(pj)) * sc, 0, 6.2832); ctx.stroke();
+    }
+  }
+
+  var t0 = null, ended = false;
+  function frame(now) {
+    if (t0 === null) t0 = now;
+    var t = now - t0;
+    draw(t);
+    if (t >= DUR && !ended) { ended = true; finishIntro(); }
+    if (document.body.contains(el) && t < DUR + 1800) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
 
 <!-- ════════════════════════════════════════════════════════════════
      CRYSTAL STAGE — fixed signature element
@@ -2245,7 +2451,7 @@ function tick(dt) {
     if (a.isActive && a.mesh.material) a.mesh.material.emissiveIntensity = eI;
   }
 
-  renderer.render(scene, camera);
+  if (!document.getElementById('intro')) renderer.render(scene, camera);
 }
 
 let lastT = performance.now();
@@ -2374,6 +2580,8 @@ const introEl = $('#intro');
 const introSkip = $('#introSkip');
 
 function endIntro() {
+  if (endIntro.done) return;
+  endIntro.done = true;
   introEl.classList.add('gone');
   setTimeout(() => {
     introEl.remove();
@@ -2387,7 +2595,9 @@ function endIntro() {
 }
 
 introSkip.addEventListener('click', endIntro);
-setTimeout(endIntro, 3500);
+window.__introEnd = endIntro;
+if (window.__introWants) endIntro();
+else if (!window.__introMs) setTimeout(endIntro, 3500);
 
 /* ════════════════════════════════════════════════════════════════
    REVEAL-ON-SCROLL
@@ -2934,5 +3144,187 @@ setTimeout(() => {
 </script>
 
 
+<script>
+(function () {
+  var intro = document.getElementById('intro');
+  var left = document.querySelector('.hero-left');
+  try {
+    var eye = document.getElementById('heroEye');
+    var nm = document.getElementById('heroName');
+    var role = document.getElementById('heroRole');
+    if (!left || !eye || !nm || !role) return;
+
+    function wrap(node, out) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (k) {
+        if (k.nodeType === 3) {
+          var f = document.createDocumentFragment(), sp = false;
+          Array.from(k.nodeValue).forEach(function (ch) {
+            if (/\s/.test(ch)) { f.appendChild(document.createTextNode(ch)); sp = true; return; }
+            var e = document.createElement('span');
+            e.className = 'tw'; e.textContent = ch;
+            if (sp) e.setAttribute('data-sp', '1');
+            sp = false; f.appendChild(e); out.push(e);
+          });
+          node.replaceChild(f, k);
+        } else if (k.nodeType === 1) { wrap(k, out); }
+      });
+    }
+
+    var lines = [
+      { el: eye,  speed: 6,   gap: 150, cs: '6px',   cl: '4px',    cb: '3px' },
+      { el: nm,   speed: 70,  gap: 180, cs: '0.1em', cl: '0.05em', cb: '0.03em' },
+      { el: role, speed: 6,   gap: 0,   cs: '7px',   cl: '3px',    cb: '6px' }
+    ];
+    function boxIn(el) { var s = document.createElement('span'); s.className = 'tw-line'; while (el.firstChild) s.appendChild(el.firstChild); el.appendChild(s); }
+    lines.forEach(function (L) { L.chars = []; boxIn(L.el); wrap(L.el, L.chars); });
+    left.classList.add('tw-hold');
+
+    var cur = document.createElement('span');
+    cur.className = 'tw-cur';
+    cur.appendChild(document.createElement('i'));
+    var li = 0, ci = 0;
+
+    function finish() {
+      left.classList.remove('tw-hold');
+      cur.className = 'tw-cur out';
+      setTimeout(function () { if (cur.parentNode) cur.parentNode.removeChild(cur); left.classList.add('tw-done'); }, 900);
+    }
+    function step() {
+      var L = lines[li];
+      if (!L) { finish(); return; }
+      if (ci === 0 && L.chars.length) {
+        cur.style.setProperty('--cs', L.cs); cur.style.setProperty('--cl', L.cl); cur.style.setProperty('--cb', L.cb);
+        L.chars[0].parentNode.insertBefore(cur, L.chars[0]);
+        cur.className = 'tw-cur typing';
+      }
+      if (ci >= L.chars.length) { li++; ci = 0; setTimeout(step, L.gap); return; }
+      var c = L.chars[ci++];
+      c.classList.add('on');
+      c.parentNode.insertBefore(cur, c.nextSibling);
+      var d = L.speed * (0.6 + Math.random() * 0.8);
+      if (c.hasAttribute('data-sp')) d += L.speed * 1.5;
+      if ('.,&\u00b7'.indexOf(c.textContent) !== -1) d += Math.min(L.speed * 5, 120);
+      setTimeout(step, d);
+    }
+
+    var started = false;
+    function start() {
+      if (started) return;
+      started = true;
+      setTimeout(step, 200);
+      setTimeout(function () { left.classList.remove('tw-hold'); left.classList.add('tw-done'); }, 20000);
+    }
+    if (!intro || !document.body.contains(intro) || intro.classList.contains('gone')) { start(); }
+    else {
+      new MutationObserver(function (m, o) {
+        if (intro.classList.contains('gone')) { o.disconnect(); start(); }
+      }).observe(intro, { attributes: true, attributeFilter: ['class'] });
+    }
+  } catch (err) {
+    if (left) { left.classList.remove('tw-hold'); left.classList.add('tw-done'); }
+  }
+})();
+</script>
+<script>
+(function () {
+  var html = document.documentElement;
+  try {
+    var FLEX = /flex|grid/;
+    function wrap(node, out, unit) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (k) {
+        if (k.nodeType === 3) {
+          var f = document.createDocumentFragment(), sp = false;
+          var parts = unit === 'w' ? k.nodeValue.split(/(\s+)/) : Array.from(k.nodeValue);
+          parts.forEach(function (ch) {
+            if (ch === '') return;
+            if (/^\s+$/.test(ch)) { f.appendChild(document.createTextNode(ch)); sp = true; return; }
+            var e = document.createElement('span');
+            e.className = 'tw'; e.textContent = ch;
+            if (sp) e.setAttribute('data-sp', '1');
+            sp = false; f.appendChild(e); out.push(e);
+          });
+          node.replaceChild(f, k);
+        } else if (k.nodeType === 1) { wrap(k, out, unit); }
+      });
+    }
+    function unitsOf(el, unit) {
+      if (FLEX.test(getComputedStyle(el).display)) {
+        var s = document.createElement('span');
+        s.className = 'tw-line';
+        while (el.firstChild) s.appendChild(el.firstChild);
+        el.appendChild(s);
+      }
+      var out = [];
+      wrap(el, out, unit);
+      return out;
+    }
+
+    function typeItems(items) {
+      var cur = document.createElement('span');
+      cur.className = 'tw-cur';
+      cur.appendChild(document.createElement('i'));
+      var li = 0, ci = 0;
+      function step() {
+        var L = items[li];
+        if (!L) {
+          cur.className = 'tw-cur out';
+          setTimeout(function () { if (cur.parentNode) cur.parentNode.removeChild(cur); }, 900);
+          return;
+        }
+        if (ci === 0 && L.chars.length && !L.nocur) {
+          cur.style.setProperty('--cs', L.cs); cur.style.setProperty('--cl', L.cl); cur.style.setProperty('--cb', L.cb);
+          L.chars[0].parentNode.insertBefore(cur, L.chars[0]);
+          cur.className = 'tw-cur typing';
+        }
+        if (ci >= L.chars.length) { li++; ci = 0; setTimeout(step, L.gap); return; }
+        var c = L.chars[ci++];
+        c.classList.add('on');
+        if (!L.nocur) c.parentNode.insertBefore(cur, c.nextSibling);
+        var d = L.speed * (0.6 + Math.random() * 0.8);
+        if (L.unit === 'c') {
+          if (c.hasAttribute('data-sp')) d += L.speed * 1.2;
+          if ('.,&\u00b7'.indexOf(c.textContent) !== -1) d += Math.min(L.speed * 4, 120);
+        }
+        setTimeout(step, d);
+      }
+      step();
+    }
+
+    /* start typing when the site's own scroll reveal shows the block */
+    function whenIn(box, fn) {
+      if (!box) return;
+      if (box.classList.contains('in')) { fn(); return; }
+      var mo = new MutationObserver(function () {
+        if (box.classList.contains('in')) { mo.disconnect(); fn(); }
+      });
+      mo.observe(box, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('.sec-head'), function (head) {
+      var box = head.parentNode, items = [];
+      var num = head.querySelector('.num');
+      var lab = head.querySelector('span:not(.num):not(.line)');
+      var title = box.querySelector('.sec-title, .contact-stmt');
+      if (num)   items.push({ chars: unitsOf(num, 'c'),   unit: 'c', speed: 35, gap: 50,  cs: '5px',    cl: '3px',    cb: '2px' });
+      if (lab)   items.push({ chars: unitsOf(lab, 'c'),   unit: 'c', speed: 16, gap: 120, cs: '5px',    cl: '3px',    cb: '2px' });
+      if (title) {
+        var tch = unitsOf(title, 'c');
+        var ts = Math.max(14, Math.min(28, Math.round(1300 / Math.max(1, tch.length))));
+        items.push({ chars: tch, unit: 'c', speed: ts, gap: 0, cs: '0.075em', cl: '0.04em', cb: '0.06em' });
+      }
+      whenIn(box, function () { typeItems(items); });
+    });
+
+    var prose = document.getElementById('aboutProse');
+    if (prose && prose.textContent.trim()) {
+      var pbox = prose.closest('.reveal');
+      var pit = [{ chars: unitsOf(prose, 'w'), unit: 'w', speed: 18, gap: 0, nocur: true }];
+      whenIn(pbox, function () { typeItems(pit); });
+    }
+  } catch (err) {
+    html.classList.add('tw-all');
+  }
+})();
+</script>
 </body>
 </html>
