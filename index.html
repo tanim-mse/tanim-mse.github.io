@@ -321,35 +321,6 @@ html.lenis, html.lenis body { height: auto; }
   opacity: 0;
   animation: introFade 800ms ease 2600ms forwards;
 }
-.intro-name {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(48px, 10vw, 140px);
-  font-style: italic;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: var(--paper);
-  position: relative;
-  display: inline-block;
-}
-.intro-name .ch {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(40px);
-  filter: blur(8px);
-  animation: introChar 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-.intro-name .ch:nth-child(1) { animation-delay: 600ms; }
-.intro-name .ch:nth-child(2) { animation-delay: 720ms; }
-.intro-name .ch:nth-child(3) { animation-delay: 840ms; }
-.intro-name .ch:nth-child(4) { animation-delay: 960ms; }
-.intro-name .ch:nth-child(5) { animation-delay: 1080ms; }
-.intro-name .punct {
-  color: var(--accent);
-  display: inline-block;
-  opacity: 0;
-  animation: introFade 600ms ease 1400ms forwards;
-}
 .intro-tag {
   margin-top: 28px;
   font-family: var(--mono);
@@ -376,7 +347,6 @@ html.lenis, html.lenis body { height: auto; }
   animation: introBar 5000ms cubic-bezier(0.7, 0, 0.3, 1) 400ms forwards;
 }
 @keyframes introFade { to { opacity: 1; } }
-@keyframes introChar { to { opacity: 1; transform: translateY(0); filter: blur(0); } }
 @keyframes introBar { to { transform: translateX(0); } }
 
 /* Skip in case user has been here before */
@@ -2057,6 +2027,43 @@ function stripHtml(s) {
    Everything else is editorial restraint.
    ════════════════════════════════════════════════════════════════ */
 
+/* Safety net: if a helper library is blocked or fails to load, use do-nothing stand-ins,
+   so the text, projects and contact still work (only the 3D crystal / fade effects are missing). */
+if (typeof gsap === 'undefined') {
+  window.gsap = { to: function (t, o) { if (o && o.onComplete) setTimeout(o.onComplete, (o.duration || 0) * 1000); } };
+}
+if (typeof THREE === 'undefined') {
+  (function () {
+    function V() { this.x = 0; this.y = 0; this.z = 0; }
+    V.prototype.set = function (x, y, z) { this.x = x; this.y = y; this.z = z; return this; };
+    V.prototype.lerp = function (v, f) { this.x += (v.x - this.x) * f; this.y += (v.y - this.y) * f; this.z += (v.z - this.z) * f; return this; };
+    V.prototype.clone = function () { return new V().set(this.x, this.y, this.z); };
+    V.prototype.setScalar = function (n) { this.x = n; this.y = n; this.z = n; return this; };
+    function Obj() { this.position = new V(); this.scale = new V(); this.rotation = { x: 0, y: 0, z: 0 }; this.children = []; }
+    Obj.prototype.add = function (c) { this.children.push(c); };
+    Obj.prototype.remove = function (c) { var i = this.children.indexOf(c); if (i > -1) this.children.splice(i, 1); };
+    function Cam() { Obj.call(this); this.aspect = 1; }
+    Cam.prototype = Object.create(Obj.prototype);
+    Cam.prototype.updateProjectionMatrix = function () {};
+    function Mesh(g, m) { Obj.call(this); this.geometry = g; this.material = m; }
+    Mesh.prototype = Object.create(Obj.prototype);
+    function Mat() { this.opacity = 1; this.emissiveIntensity = 0; }
+    Mat.prototype.clone = function () { return new Mat(); };
+    Mat.prototype.dispose = function () {};
+    function Geo() { this.attributes = { position: { array: new Float32Array(6), needsUpdate: false } }; }
+    Geo.prototype.setFromPoints = function () { return this; };
+    Geo.prototype.dispose = function () {};
+    function Rend() { this.domElement = document.createElement('canvas'); }
+    Rend.prototype.setPixelRatio = Rend.prototype.setSize = Rend.prototype.setClearColor = Rend.prototype.render = Rend.prototype.compile = function () {};
+    window.THREE = {
+      Vector3: V, Scene: Obj, Group: Obj, PerspectiveCamera: Cam, WebGLRenderer: Rend,
+      PointLight: Obj, AmbientLight: Obj, Mesh: Mesh, Line: Mesh,
+      IcosahedronGeometry: Geo, BufferGeometry: Geo,
+      MeshPhysicalMaterial: Mat, LineBasicMaterial: Mat, sRGBEncoding: 0
+    };
+  })();
+}
+
 const STAGE = $('#crystalStage');
 const W = () => STAGE.clientWidth || window.innerWidth;
 const H = () => STAGE.clientHeight || window.innerHeight;
@@ -2067,7 +2074,13 @@ const camera = new THREE.PerspectiveCamera(35, W() / H(), 0.1, 100);
 camera.position.set(0, 0, 12);
 
 const LITE_GPU = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
-const renderer = new THREE.WebGLRenderer({ antialias: !LITE_GPU, alpha: true });
+const renderer = (function () {
+  try { return new THREE.WebGLRenderer({ antialias: !LITE_GPU, alpha: true }); }
+  catch (e) {
+    /* no WebGL on this device: the site works, just without the 3D crystal */
+    return { domElement: document.createElement('canvas'), setPixelRatio: function () {}, setSize: function () {}, setClearColor: function () {}, render: function () {}, compile: function () {} };
+  }
+})();
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE_GPU ? 1.5 : 2));
 renderer.setSize(W(), H());
 renderer.setClearColor(0x000000, 0);
@@ -2310,6 +2323,20 @@ function buildAtomPool() {
 }
 buildAtomPool();
 
+/* Warm-up (once, now, while the opening covers the page): compile the 3D shaders and send the
+   shapes to the graphics card, so nothing freezes when the crystal first appears. */
+try {
+  const warmLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.01, 0, 0)]),
+    BOND_MAT.clone()
+  );
+  latticeGroup.add(warmLine);
+  renderer.compile(scene, camera);
+  latticeGroup.remove(warmLine);
+  warmLine.geometry.dispose(); warmLine.material.dispose();
+  renderer.render(scene, camera);
+} catch (e) {}
+
 function clearBonds() {
   bonds.forEach(b => {
     latticeGroup.remove(b.line);
@@ -2469,7 +2496,7 @@ window.addEventListener('mousemove', e => {
   const nx = (e.clientX / window.innerWidth) * 2 - 1;
   const ny = (e.clientY / window.innerHeight) * 2 - 1;
   rotXTarget = ny * 0.15;
-  rotYTarget = (rotYTarget * 0.99) + nx * 0.005;  // small bias, doesn't fight auto-rotate
+  rotYTarget += nx * 0.005;  // small steer on top of the slow auto-rotate (no wind-back)
 });
 
 // Resize
@@ -2501,6 +2528,14 @@ try {
 function scrollToSection(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  if (id === 'projects' && $('#projDetail').classList.contains('show')) {
+    /* a project page is open: bring the list back first, then go to it */
+    $('#projDetail').classList.remove('show');
+    $('#projects').style.display = '';
+    if (lenis) lenis.scrollTo(el, { offset: 0, immediate: true });
+    else el.scrollIntoView();
+    return;
+  }
   if (lenis) lenis.scrollTo(el, { offset: 0, duration: 1.4 });
   else el.scrollIntoView({ behavior: 'smooth' });
 }
@@ -2541,7 +2576,7 @@ function onSectionChange(id) {
   // Update rail marker
   const sec = sections.indexOf(id) + 1;
   const labels = {
-    hero: 'HERO', about: '01 · ABOUT', skills: '02 · SKILLS',
+    hero: 'SECTION \u00b7 HERO', about: '01 · ABOUT', skills: '02 · SKILLS',
     projects: '03 · WORK', research: '04 · RESEARCH', contact: '05 · CONTACT'
   };
   $('#railMarker').textContent = labels[id] || id.toUpperCase();
@@ -2779,7 +2814,7 @@ let prevScrollY = 0;
 function openProject(idx) {
   const p = (DATA.projects || [])[idx];
   if (!p) return;
-  prevScrollY = window.scrollY;
+  if (!$('#projDetail').classList.contains('show')) prevScrollY = window.scrollY;
 
   const tags = p.tags ? p.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
   const status = p.status || 'Ongoing';
@@ -2844,6 +2879,12 @@ window.openProject = openProject;
 window.closeProject = closeProject;
 
 // Block renderer — same contract as the original data.js
+function fixLatex(t) {
+  return String(t == null ? '' : t)
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/(\\)?%/g, function (m, bs) { return bs ? m : '\\%'; });
+}
+
 function renderBlocksToHTML(blocks) {
   if (!blocks || !blocks.length) return '<p style="color: var(--paper-faint);">No content yet.</p>';
   return blocks.map(b => {
@@ -2861,7 +2902,7 @@ function renderBlocksToHTML(blocks) {
     if (b.type === 'formula') {
       try {
         const r = window.katex
-          ? window.katex.renderToString(b.latex || '', { throwOnError: false, displayMode: true })
+          ? window.katex.renderToString(fixLatex(b.latex), { throwOnError: false, displayMode: true })
           : `<code>${esc(b.latex || '')}</code>`;
         const notes = b.notes ? `<p class="formula-notes-text">${esc(b.notes)}</p>` : '';
         return `<div class="formula-block">${r}</div>${notes}`;
