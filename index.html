@@ -2439,17 +2439,42 @@ function fadeOutBonds() {
   bonds.forEach(b => { b.leaving = true; });
 }
 
+/* an atom that is new in a morph starts far outside the screen, waits a moment, then glides to its place */
+function flyIn(a) {
+  const ang = Math.random() * Math.PI * 2;
+  const R = 22 + Math.random() * 8;
+  /* the start is chosen in screen directions, then turned into the lattice's own (rotating) space, so no atom ever flies through the camera */
+  const ox = Math.cos(ang) * R, oy = Math.sin(ang) * R * 0.8, oz = (Math.random() - 0.5) * 4;
+  const cx = Math.cos(latticeGroup.rotation.x), sx = Math.sin(latticeGroup.rotation.x);
+  const cy = Math.cos(latticeGroup.rotation.y), sy = Math.sin(latticeGroup.rotation.y);
+  const y1 = cx * oy + sx * oz, z1 = -sx * oy + cx * oz;
+  a.mesh.position.set(a.target.x + cy * ox - sy * z1, a.target.y + y1, a.target.z + sy * ox + cy * z1);
+  a.mesh.scale.setScalar(0.55);
+  a.flying = true;
+  a.flyK = 0.05 + Math.random() * 0.03;
+  a.hold = performance.now() + Math.random() * 380;
+}
+
+/* bonds stay invisible until both of their atoms are close to home (1 = arrived) */
+function atomArrive(a) {
+  if (!a.flying) return 1;
+  const dx = a.mesh.position.x - a.target.x, dy = a.mesh.position.y - a.target.y, dz = a.mesh.position.z - a.target.z;
+  return Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / 7);
+}
+
 function morphTo(structureFn) {
   if (!structureFn) return;
   const s = structureFn();
   const positions = s.positions;
   const N = Math.min(positions.length, MAX_ATOMS);
 
+  const hadAtoms = atoms.some(a => a.isActive);
   // Update atom targets
   for (let i = 0; i < MAX_ATOMS; i++) {
     if (i < N) {
       atoms[i].target.set(positions[i][0], positions[i][1], positions[i][2]);
       atoms[i].targetScale = 1;
+      if (!atoms[i].isActive && hadAtoms) flyIn(atoms[i]);
       atoms[i].isActive = true;
     } else {
       atoms[i].target.set(0, 0, 0);
@@ -2507,7 +2532,12 @@ function tick(dt) {
   pulseT += dt;
   // Smoothly interpolate atom positions and scales
   for (const a of atoms) {
-    a.mesh.position.lerp(a.target, 0.08);
+    if (a.hold && performance.now() < a.hold) continue;
+    a.mesh.position.lerp(a.target, a.flying ? a.flyK : 0.08);
+    if (a.flying) {
+      const p = a.mesh.position, t = a.target;
+      if (Math.abs(p.x - t.x) + Math.abs(p.y - t.y) + Math.abs(p.z - t.z) < 0.3) a.flying = false;
+    }
     const ds = (a.targetScale - a.mesh.scale.x) * 0.1;
     a.mesh.scale.setScalar(Math.max(0, a.mesh.scale.x + ds));
   }
@@ -2541,7 +2571,8 @@ function tick(dt) {
       if (b.startDelay > 0) {
         b.startDelay -= dt;
       } else {
-        const target = b.targetOpacity != null ? b.targetOpacity : 0.4;
+        const f = Math.min(atomArrive(atoms[b.a]), atomArrive(atoms[b.b]));
+        const target = (b.targetOpacity != null ? b.targetOpacity : 0.4) * f * f;
         b.line.material.opacity += (target - b.line.material.opacity) * 0.06;
       }
     }
@@ -2592,6 +2623,7 @@ window.addEventListener('resize', () => {
   camera.aspect = W() / H();
   camera.updateProjectionMatrix();
   renderer.setSize(W(), H());
+  camDistTarget = crystalFitDist(crystalBase);
 });
 
 /* ════════════════════════════════════════════════════════════════
@@ -2673,7 +2705,8 @@ function onSectionChange(id) {
   $('#railMarker').textContent = labels[id] || id.toUpperCase();
   // Adjust crystal camera distance based on structure complexity
   const distMap = { hero: 12, about: 11, skills: 12, projects: 12.5, research: 14, contact: 11 };
-  camDistTarget = distMap[id] || 12;
+  crystalBase = distMap[id] || 12;
+  camDistTarget = crystalFitDist(crystalBase);
 }
 
 // Scroll progress for the rail
@@ -2713,6 +2746,7 @@ function endIntro() {
     introEl.remove();
     // Once intro is gone, build the initial lattice
     morphTo(STRUCTURES.hero);
+  camDistTarget = crystalFitDist(crystalBase);
     observeSections();
     // Reveal hero
     document.body.classList.add('intro-done');
@@ -3537,6 +3571,15 @@ function touchDive(idx) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
   window.addEventListener('resize', () => { if (window.innerWidth > 800) setMenu(false); });
 })();
+
+/* how far the camera must be so the widest atoms stay inside a narrow screen (0.3153 = tan of half the 35 degree view) */
+let crystalBase = 12;
+function crystalFitDist(base) {
+  let r = 0;
+  atoms.forEach(a => { if (a.isActive) r = Math.max(r, Math.hypot(a.target.x, a.target.z)); });
+  const need = (r + 0.4) / (0.3153 * Math.max(0.3, camera.aspect));
+  return Math.min(base * 1.7, Math.max(base, need));
+}
 
 function crystalPulse(v) { window.__pulseAmt = Math.max(window.__pulseAmt || 0, v); }
 
