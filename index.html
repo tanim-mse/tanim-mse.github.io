@@ -319,7 +319,7 @@ html.lenis, html.lenis body { height: auto; }
   color: var(--paper-faint);
   margin-bottom: 24px;
   opacity: 0;
-  animation: introFade 800ms ease 2600ms forwards;
+  animation: introFade 620ms ease 2000ms forwards;
 }
 .intro-tag {
   margin-top: 28px;
@@ -329,7 +329,7 @@ html.lenis, html.lenis body { height: auto; }
   text-transform: uppercase;
   color: var(--paper-mute);
   opacity: 0;
-  animation: introFade 800ms ease 3000ms forwards;
+  animation: introFade 620ms ease 2300ms forwards;
 }
 .intro-bar {
   position: absolute;
@@ -344,7 +344,7 @@ html.lenis, html.lenis body { height: auto; }
   width: 100%;
   background: var(--accent);
   transform: translateX(-100%);
-  animation: introBar 5000ms cubic-bezier(0.7, 0, 0.3, 1) 400ms forwards;
+  animation: introBar 3850ms cubic-bezier(0.7, 0, 0.3, 1) 310ms forwards;
 }
 @keyframes introFade { to { opacity: 1; } }
 @keyframes introBar { to { transform: translateX(0); } }
@@ -361,7 +361,7 @@ html.lenis, html.lenis body { height: auto; }
   border: 1px solid var(--hairline-2);
   border-radius: 999px;
   opacity: 0;
-  animation: introFade 800ms ease 1000ms forwards;
+  animation: introFade 620ms ease 770ms forwards;
   transition: color 200ms, border-color 200ms;
 }
 .intro-skip:hover { color: var(--paper); border-color: var(--paper-mute); }
@@ -1580,7 +1580,7 @@ html.lenis, html.lenis body { height: auto; }
 .intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
 .intro-logo { width: clamp(120px, 24vmin, 230px); height: clamp(120px, 24vmin, 230px); flex: none; }
 .intro-mark, .intro-tag { position: relative; z-index: 1; }
-.intro.rel .intro-mark, .intro.rel .intro-tag { animation: introOut 700ms ease forwards; }
+.intro.rel .intro-mark, .intro.rel .intro-tag { animation: introOut 540ms ease forwards; }
 @keyframes introOut { from { opacity: 1; } to { opacity: 0; } }
 
 /* ---- TYPEWRITER: letters flash lavender then settle; the cursor is a small atom ---- */
@@ -1607,6 +1607,82 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ---- typewriter safety net + section typing ---- */
 .tw-all .tw { opacity: 1 !important; animation: none !important; }
+/* ---- Skills: crystal growth ---- */
+.skills-row { position: relative; }
+.skills-row::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
+  background: linear-gradient(90deg, var(--accent), rgba(183, 148, 246, 0.2) 65%, transparent);
+  transform-origin: left center; opacity: 0.3; pointer-events: none;
+}
+.skills-row::after {
+  content: ''; position: absolute; top: -3px; left: 0; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 14px 4px rgba(183, 148, 246, 0.55);
+  opacity: 0; pointer-events: none;
+}
+.skills-table.in .skills-row::before { animation: skGrow 1300ms cubic-bezier(0.25, 0.6, 0.2, 1) backwards; animation-delay: calc(var(--r, 0) * 140ms + 150ms); }
+.skills-table.in .skills-row::after { animation: skFront 1300ms cubic-bezier(0.25, 0.6, 0.2, 1) backwards; animation-delay: calc(var(--r, 0) * 140ms + 150ms); }
+.skills-table.in .skills-row .items span { animation: skChip 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--r, 0) * 140ms + 600ms + var(--i, 0) * 70ms); }
+.skills-table.in .skills-row .items span::before { animation: skAtom 900ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: calc(var(--r, 0) * 140ms + 600ms + var(--i, 0) * 70ms); }
+.skills-row .items span::before { transition: transform 300ms ease, text-shadow 300ms ease; }
+.skills-row:hover .items span::before { transform: scale(1.7); text-shadow: 0 0 10px var(--accent); }
+@keyframes skGrow { from { transform: scaleX(0); opacity: 1; } 70% { opacity: 1; } }
+@keyframes skFront { 0% { left: 0; opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 5px); opacity: 0; } }
+@keyframes skChip { from { opacity: 0; transform: translateY(8px); } }
+@keyframes skAtom { 0% { transform: scale(0); opacity: 0; } 55% { transform: scale(2.6); opacity: 1; text-shadow: 0 0 12px var(--accent); } 100% { transform: scale(1); } }
+
+/* ---- Projects: Vickers indent ---- */
+.proj-row .indent { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; z-index: -1; pointer-events: none; overflow: visible; animation: indFade 700ms ease 1800ms forwards; transition: opacity 250ms ease; }
+.proj-row .indent.out { opacity: 0 !important; }
+.proj-row .indent .ind-d { fill: rgba(183, 148, 246, 0.22); stroke: var(--accent); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: indPress 420ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.proj-row .indent .ind-c { fill: none; stroke: var(--accent); stroke-width: 1; stroke-linecap: round; stroke-dasharray: 1; opacity: 0.8; animation: indCrack 560ms cubic-bezier(0.2, 0.7, 0.2, 1) 180ms backwards; }
+@keyframes indPress { from { transform: scale(2.6); opacity: 0; } 45% { opacity: 1; } }
+@keyframes indCrack { from { stroke-dashoffset: 1; } }
+@keyframes indFade { to { opacity: 0; } }
+/* ---- Projects and the crystal: bond, beam, portal ---- */
+#bondFx { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; overflow: visible; opacity: 0; transition: opacity 260ms ease; }
+#bondFx.on { opacity: 1; }
+#bondFx .b-line { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 5 5; stroke-linecap: round; opacity: 0.9; animation: bondFlow 900ms linear infinite; }
+#bondFx.fire .b-line { stroke-dasharray: none; stroke-width: 2.2; opacity: 1; animation: none; }
+#bondFx .b-node { fill: var(--accent); }
+#bondFx .b-ring { fill: rgba(183, 148, 246, 0.1); stroke: var(--accent); stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: bondRing 1500ms ease-out infinite; }
+#bondFx .b-tag { fill: var(--accent); font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; }
+#bondFx .b-photon { fill: #ffffff; opacity: 0; filter: drop-shadow(0 0 6px #b794f6); }
+#bondFx .b-shock { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+#bondFx .b-shock.go { animation: bondShock 850ms ease-out forwards; }
+@keyframes bondFlow { to { stroke-dashoffset: -10; } }
+@keyframes bondRing { from { transform: scale(0.7); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes bondShock { from { transform: scale(0.3); opacity: 0.95; } to { transform: scale(7); opacity: 0; } }
+.portal-fx { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 90; pointer-events: none; }
+.portal-ring { background: var(--accent); }
+.portal-veil { background: var(--ink); }
+/* ---- Phones: the menu button and sheet, and the project number that must not wrap ---- */
+.menu-btn { display: none; align-items: center; gap: 10px; padding: 8px 2px 8px 12px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--paper); }
+.menu-btn .menu-lines { position: relative; display: inline-block; width: 22px; height: 10px; }
+.menu-btn .menu-lines i { position: absolute; left: 0; right: 0; height: 1px; background: var(--paper); transition: transform 350ms cubic-bezier(0.65, 0, 0.35, 1), top 350ms cubic-bezier(0.65, 0, 0.35, 1); }
+.menu-btn .menu-lines i:nth-child(1) { top: 1px; }
+.menu-btn .menu-lines i:nth-child(2) { top: 8px; }
+body.menu-open .menu-btn .menu-lines i:nth-child(1) { top: 4px; transform: rotate(45deg); }
+body.menu-open .menu-btn .menu-lines i:nth-child(2) { top: 4px; transform: rotate(-45deg); }
+.menu-sheet { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 45; display: none; flex-direction: column; justify-content: center; padding: 90px var(--gut) 40px; background: rgba(10, 10, 20, 0.99); opacity: 0; visibility: hidden; transition: opacity 350ms ease, visibility 0s linear 350ms; }
+body.menu-open .menu-sheet { opacity: 1; visibility: visible; transition: opacity 350ms ease; }
+.menu-sheet button { display: flex; align-items: baseline; gap: 18px; padding: 14px 0; text-align: left; border-bottom: 1px solid var(--hairline); font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 11vw, 52px); letter-spacing: -0.02em; color: var(--paper); opacity: 0; transform: translateY(18px); transition: opacity 500ms ease, transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1), color 200ms ease; }
+.menu-sheet button .num { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; color: var(--accent); }
+.menu-sheet button.active { color: var(--accent); }
+body.menu-open .menu-sheet button { opacity: 1; transform: none; }
+body.menu-open .menu-sheet button:nth-child(1) { transition-delay: 80ms; }
+body.menu-open .menu-sheet button:nth-child(2) { transition-delay: 140ms; }
+body.menu-open .menu-sheet button:nth-child(3) { transition-delay: 200ms; }
+body.menu-open .menu-sheet button:nth-child(4) { transition-delay: 260ms; }
+body.menu-open .menu-sheet button:nth-child(5) { transition-delay: 320ms; }
+.menu-sheet .menu-foot { margin-top: 28px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--paper-faint); }
+@media (max-width: 800px) { .menu-btn { display: inline-flex; } .menu-sheet { display: flex; } }
+@media (max-width: 700px) { .proj-row { grid-template-columns: 58px 1fr 24px; } .proj-row .num { white-space: nowrap; font-size: 10px; letter-spacing: 0.06em; } }
+/* ---- the fixed section label (bottom-left): a soft dark pool behind it, so text passing under it does not collide ---- */
+.chrome-rail::before { content: ''; position: absolute; left: -30px; top: -34px; right: -90px; bottom: -26px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 28% 55%, rgba(10, 10, 20, 0.94) 0%, rgba(10, 10, 20, 0.8) 40%, rgba(10, 10, 20, 0) 72%); }
+@media (prefers-reduced-motion: reduce) {
+  .skills-row::before, .skills-row::after, .skills-row .items span, .skills-row .items span::before { animation: none !important; }
+  .proj-row .indent { display: none; }
+}
 </style>
 </head>
 <body>
@@ -1789,7 +1865,7 @@ html.lenis, html.lenis body { height: auto; }
   var t0 = null, ended = false;
   function frame(now) {
     if (t0 === null) t0 = now;
-    var t = now - t0;
+    var t = (now - t0) * 1.3;   /* 1.3 = the opening plays about 23 percent faster */
     draw(t);
     if (t >= DUR && !ended) { ended = true; finishIntro(); }
     if (document.body.contains(el) && t < DUR + 1800) requestAnimationFrame(frame);
@@ -1821,7 +1897,17 @@ html.lenis, html.lenis body { height: auto; }
     <button data-nav="research"><span class="num">04</span>Research</button>
     <button data-nav="contact"><span class="num">05</span>Contact</button>
   </nav>
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false"><span class="menu-label">Menu</span><span class="menu-lines"><i></i><i></i></span></button>
 </header>
+
+<div class="menu-sheet" id="menuSheet" aria-hidden="true">
+  <button data-nav="about"><span class="num">01</span>About</button>
+  <button data-nav="skills"><span class="num">02</span>Skills</button>
+  <button data-nav="projects"><span class="num">03</span>Work</button>
+  <button data-nav="research"><span class="num">04</span>Research</button>
+  <button data-nav="contact"><span class="num">05</span>Contact</button>
+  <div class="menu-foot">Tanim &middot; MSE</div>
+</div>
 
 <div class="chrome-rail">
   <div class="marker" id="railMarker">SECTION · HERO</div>
@@ -2462,7 +2548,7 @@ function tick(dt) {
   }
 
   // Slow auto-rotation + gentle drift
-  rotYTarget += dt * 0.06;
+  rotYTarget += dt * 0.06 * (window.__bondFx ? 0.2 : 1);
   rotY += (rotYTarget - rotY) * 0.04;
   rotX += (rotXTarget - rotX) * 0.04;
   latticeGroup.rotation.y = rotY;
@@ -2473,12 +2559,14 @@ function tick(dt) {
   camera.position.z += dz;
 
   // Subtle nucleus pulse via emissive intensity
-  const eI = 0.45 + Math.sin(pulseT * 1.2) * 0.08;
+  window.__pulseAmt = (window.__pulseAmt || 0) * 0.93;
+  const eI = 0.45 + Math.sin(pulseT * 1.2) * 0.08 + window.__pulseAmt;
   for (const a of atoms) {
-    if (a.isActive && a.mesh.material) a.mesh.material.emissiveIntensity = eI;
+    if (a.isActive && a.mesh.material) a.mesh.material.emissiveIntensity = eI + (a.hot || 0);
   }
 
   if (!document.getElementById('intro')) renderer.render(scene, camera);
+  if (window.__bondFx) window.__bondFx();
 }
 
 let lastT = performance.now();
@@ -2571,6 +2659,9 @@ function onSectionChange(id) {
   morphTo(STRUCTURES[id]);
   // Update nav
   $$('#chromeNav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.nav === id);
+  });
+  $$('#menuSheet button').forEach(b => {
     b.classList.toggle('active', b.dataset.nav === id);
   });
   // Update rail marker
@@ -2718,10 +2809,10 @@ function renderSkills() {
   const skills = DATA.skills || [];
   const wrap = $('#skillsTable');
   wrap.innerHTML = skills.map((s, i) => `
-    <div class="skills-row">
+    <div class="skills-row" style="--r:${i}">
       <div class="num">${String(i + 1).padStart(2, '0')}</div>
       <div class="name">${esc(s.title || '')}</div>
-      <div class="items">${(s.items || []).map(it => `<span>${esc(it)}</span>`).join('')}</div>
+      <div class="items">${(s.items || []).map((it, k) => `<span style="--i:${k}">${esc(it)}</span>`).join('')}</div>
     </div>
   `).join('');
 }
@@ -2793,6 +2884,7 @@ function renderProjects() {
          <span class="proj-toggle-line"></span>
        </button>` : '';
   list.innerHTML = html + toggle;
+  decorateProjectRows();
 }
 
 function toggleProjOverflow() {
@@ -2811,7 +2903,7 @@ window.toggleProjOverflow = toggleProjOverflow;
 // PROJECT DETAIL — same page, swap content
 let prevScrollY = 0;
 
-function openProject(idx) {
+function openProjectNow(idx) {
   const p = (DATA.projects || [])[idx];
   if (!p) return;
   if (!$('#projDetail').classList.contains('show')) prevScrollY = window.scrollY;
@@ -2865,6 +2957,7 @@ function openProject(idx) {
   setTimeout(() => {
     if (lenis) lenis.scrollTo($('#projDetail'), { offset: -60, duration: 0.6 });
   }, 50);
+  detailFxStart(idx);
 }
 
 function closeProject() {
@@ -3153,6 +3246,347 @@ $('#year').textContent = new Date().getFullYear();
 /* ════════════════════════════════════════════════════════════════
    INITIAL RENDER
    ════════════════════════════════════════════════════════════════ */
+/* ---- Skills and projects: living effects (Vickers indent, crystal pulse) ---- */
+function decorateProjectRows() {
+  $$('#projectsList .proj-row').forEach((row, n) => {
+    if (row.dataset.fx) return;
+    row.dataset.fx = '1';
+    row.style.setProperty('--r', n);
+    const num = row.querySelector('.num');
+    if (num) num.dataset.t = num.textContent;
+  });
+}
+
+/* ---- Projects and the crystal: every project owns an atom. Hover draws a bond, click dives in, reading grows the lattice ---- */
+let bondSvg = null, bondState = null, openFxBusy = false, dfx = null, dfxRaf = 0, dfxObs = null;
+
+function bondEnsureSvg() {
+  if (bondSvg) return bondSvg;
+  bondSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  bondSvg.setAttribute('id', 'bondFx');
+  bondSvg.setAttribute('aria-hidden', 'true');
+  bondSvg.innerHTML = "<path class='b-line' d='M0 0'/><circle class='b-node' r='3'/><circle class='b-ring' r='13'/><text class='b-tag'></text><circle class='b-photon' r='5'/><circle class='b-shock' r='20'/>";
+  document.body.appendChild(bondSvg);
+  const c = bondSvg.children;
+  bondSvg._p = { line: c[0], node: c[1], ring: c[2], tag: c[3], photon: c[4], shock: c[5] };
+  return bondSvg;
+}
+
+function bondScreen(atom) {
+  const v = new THREE.Vector3().setFromMatrixPosition(atom.mesh.matrixWorld).project(camera);
+  const r = STAGE.getBoundingClientRect();
+  return [r.left + (v.x * 0.5 + 0.5) * r.width, r.top + (1 - (v.y * 0.5 + 0.5)) * r.height];
+}
+
+/* the atoms of the lattice, listed from the top layer to the bottom layer */
+function atomOrder() {
+  const ord = [];
+  atoms.forEach((a, k) => { if (a.isActive) ord.push(k); });
+  ord.sort((p, q) => {
+    const dy = atoms[q].target.y - atoms[p].target.y;
+    return Math.abs(dy) > 0.01 ? dy : atoms[p].target.x - atoms[q].target.x;
+  });
+  return ord;
+}
+
+/* project number i (0 = newest) of total always gets the same atom; with more projects than atoms the atoms are shared */
+function atomForIndex(i, total) {
+  const ord = atomOrder();
+  const n = ord.length;
+  if (!n) return -1;
+  const step = total <= n ? n / Math.max(1, total) : 1;
+  return ord[Math.floor(i * step) % n];
+}
+
+function bondStart(row) {
+  if (window.matchMedia('(hover: none)').matches || window.innerWidth < 1100) return;
+  if (typeof THREE.Vector3.prototype.setFromMatrixPosition !== 'function') return;
+  if (openFxBusy) return;
+  const rows = $$('#projectsList .proj-row');
+  const i = Array.prototype.indexOf.call(rows, row);
+  if (i < 0) return;
+  const idx = atomForIndex(i, rows.length);
+  if (idx < 0 || !atoms[idx].isActive || atoms[idx].mesh.scale.x < 0.5) return;
+  bondStop();
+  const atom = atoms[idx];
+  const svg = bondEnsureSvg();
+  const num = row.querySelector('.num');
+  const label = ((num && (num.dataset.t || num.textContent)) || '').split('/')[0].trim();
+  bondState = { row: row, atom: atom, idx: idx, t0: performance.now(), fireT0: 0 };
+  atom.targetScale = 1.75;
+  atom.hot = 0.9;
+  bonds.forEach(b => { if (b.a === idx || b.b === idx) b.targetOpacity = 0.95; });
+  svg._p.tag.textContent = 'P-' + label;
+  svg._p.photon.style.opacity = '';
+  svg._p.shock.classList.remove('go');
+  svg.classList.remove('fire');
+  svg.classList.add('on');
+  window.__bondFx = bondFrame;
+}
+
+function bondStop() {
+  const st = bondState;
+  if (!st) return;
+  bondState = null;
+  window.__bondFx = null;
+  st.atom.targetScale = st.atom.isActive ? 1 : 0;
+  st.atom.hot = 0;
+  bonds.forEach(b => { if (b.a === st.idx || b.b === st.idx) b.targetOpacity = 0.4; });
+  if (bondSvg) bondSvg.classList.remove('on');
+}
+
+function bondFrame() {
+  const st = bondState;
+  if (!st) return;
+  const rr = st.row.getBoundingClientRect();
+  if (!st.atom.isActive || rr.width === 0) { bondStop(); return; }
+  let sc;
+  try { sc = bondScreen(st.atom); } catch (e) { bondStop(); return; }
+  const ax = sc[0], ay = sc[1];
+  const px = rr.right + 6, py = rr.top + rr.height / 2;
+  const d = Math.max(90, Math.abs(ax - px)) * 0.5;
+  const c1x = px + d, c1y = py, c2x = ax - d, c2y = ay;
+  const now = performance.now();
+  const k = Math.min(1, (now - st.t0) / 320);
+  const t = 1 - Math.pow(1 - k, 3);
+  const L = (a, b) => a + (b - a) * t;
+  const q0x = L(px, c1x), q0y = L(py, c1y), q1x = L(c1x, c2x), q1y = L(c1y, c2y), q2x = L(c2x, ax), q2y = L(c2y, ay);
+  const r0x = L(q0x, q1x), r0y = L(q0y, q1y), r1x = L(q1x, q2x), r1y = L(q1y, q2y);
+  const sx = L(r0x, r1x), sy = L(r0y, r1y);
+  const p = bondSvg._p;
+  p.line.setAttribute('d', 'M' + px.toFixed(1) + ' ' + py.toFixed(1) + 'C' + q0x.toFixed(1) + ' ' + q0y.toFixed(1) + ' ' + r0x.toFixed(1) + ' ' + r0y.toFixed(1) + ' ' + sx.toFixed(1) + ' ' + sy.toFixed(1));
+  p.node.setAttribute('cx', px.toFixed(1)); p.node.setAttribute('cy', py.toFixed(1));
+  p.ring.setAttribute('cx', ax.toFixed(1)); p.ring.setAttribute('cy', ay.toFixed(1));
+  p.shock.setAttribute('cx', ax.toFixed(1)); p.shock.setAttribute('cy', ay.toFixed(1));
+  p.tag.setAttribute('x', (ax + 44).toFixed(1)); p.tag.setAttribute('y', (ay - 30).toFixed(1));
+  if (st.fireT0) {
+    const f = Math.min(1, (now - st.fireT0) / 330), u = 1 - f;
+    const bx = u * u * u * px + 3 * u * u * f * c1x + 3 * u * f * f * c2x + f * f * f * ax;
+    const by = u * u * u * py + 3 * u * u * f * c1y + 3 * u * f * f * c2y + f * f * f * ay;
+    p.photon.setAttribute('cx', bx.toFixed(1)); p.photon.setAttribute('cy', by.toFixed(1));
+    p.photon.style.opacity = f < 1 ? '1' : '0';
+  }
+}
+
+/* click on a project: the light runs down the bond, the atom flares, a portal opens from the atom and the page appears */
+function openProject(idx) {
+  const st = bondState;
+  const detailOpen = $('#projDetail').classList.contains('show');
+  if (openFxBusy) return;
+  if (!detailOpen && !st && lastTouch && performance.now() - lastTouch.t < 1500 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { touchDive(idx); return; }
+  if (detailOpen || !st || st.fireT0 || +st.row.dataset.idx !== idx || !window.__bondFx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { openProjectNow(idx); return; }
+  let sc;
+  try { sc = bondScreen(st.atom); } catch (e) { openProjectNow(idx); return; }
+  openFxBusy = true;
+  setTimeout(() => { openFxBusy = false; }, 3000);
+  st.fireT0 = performance.now();
+  bondSvg.classList.add('fire');
+  st.atom.targetScale = 2.4;
+  st.atom.hot = 2;
+  crystalPulse(0.8);
+  setTimeout(() => {
+    if (bondSvg) bondSvg._p.shock.classList.add('go');
+    crystalPulse(1);
+    portalDive(sc[0], sc[1], () => {
+      bondStop();
+      openProjectNow(idx);
+      const d = $('#projDetail');
+      if (lenis) lenis.scrollTo(d, { offset: -60, immediate: true });
+      else window.scrollTo(0, d.getBoundingClientRect().top + window.scrollY - 60);
+    });
+  }, 330);
+}
+
+function portalDive(ax, ay, swap) {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const R = Math.hypot(Math.max(ax, vw - ax), Math.max(ay, vh - ay)) + 30;
+  const ring = document.createElement('div');
+  ring.className = 'portal-fx portal-ring';
+  const veil = document.createElement('div');
+  veil.className = 'portal-fx portal-veil';
+  document.body.appendChild(ring);
+  document.body.appendChild(veil);
+  const at = r => 'circle(' + Math.round(r) + 'px at ' + Math.round(ax) + 'px ' + Math.round(ay) + 'px)';
+  const done = () => { ring.remove(); veil.remove(); openFxBusy = false; };
+  if (!veil.animate) { try { swap(); } catch (e) {} done(); return; }
+  const opt = { duration: 430, easing: 'cubic-bezier(0.55, 0, 0.3, 1)', fill: 'forwards' };
+  ring.animate([{ clipPath: at(2) }, { clipPath: at(R + 6) }], opt);
+  const grow = veil.animate([{ clipPath: at(0) }, { clipPath: at(R) }], opt);
+  grow.onfinish = () => {
+    try { swap(); } catch (e) {}
+    const fo = { duration: 480, easing: 'ease-out', fill: 'forwards' };
+    ring.animate([{ opacity: 1 }, { opacity: 0 }], fo);
+    const fade = veil.animate([{ opacity: 1 }, { opacity: 0 }], fo);
+    fade.onfinish = done;
+  };
+}
+
+/* reading a project: its atom stays lit, and the lattice grows around it as you scroll down */
+function atomDist2(a, b) { const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return x * x + y * y + z * z; }
+
+function detailFxStart(idx) {
+  detailFxStop();
+  const rows = $$('#projectsList .proj-row');
+  const row = document.querySelector('#projectsList .proj-row[data-idx="' + idx + '"]');
+  const i = row ? Array.prototype.indexOf.call(rows, row) : -1;
+  if (i < 0) return;
+  dfx = { i: i, total: rows.length, seed: -1, order: null, rank: null, active: false, done: false };
+  if (!dfxObs) {
+    dfxObs = new MutationObserver(() => { if (dfx && !$('#projDetail').classList.contains('show')) detailFxStop(); });
+    dfxObs.observe($('#projDetail'), { attributes: true, attributeFilter: ['class'] });
+  }
+  window.addEventListener('scroll', detailFxSchedule, { passive: true });
+  detailFxSchedule();
+}
+
+function detailFxSchedule() { if (!dfxRaf) dfxRaf = requestAnimationFrame(detailFxUpdate); }
+
+function detailFxEnsure() {
+  if (dfx.order) return true;
+  const seed = atomForIndex(dfx.i, dfx.total);
+  if (seed < 0) return false;
+  const sp = atoms[seed].target;
+  const ord = [];
+  atoms.forEach((a, k) => { if (a.isActive) ord.push(k); });
+  ord.sort((p, q) => atomDist2(sp, atoms[p].target) - atomDist2(sp, atoms[q].target));
+  dfx.seed = seed;
+  dfx.order = ord;
+  dfx.rank = {};
+  ord.forEach((k, r) => { dfx.rank[k] = r; });
+  return true;
+}
+
+function detailFxUpdate() {
+  dfxRaf = 0;
+  if (!dfx) return;
+  const d = $('#projDetail');
+  if (!d.classList.contains('show')) { detailFxStop(); return; }
+  const r = d.getBoundingClientRect();
+  const inZone = r.top < window.innerHeight * 0.35 && r.bottom > window.innerHeight * 0.65;
+  if (!inZone) { if (dfx.active) detailFxRelease(); return; }
+  if (currentSection !== 'projects') { currentSection = 'projects'; onSectionChange('projects'); dfx.order = null; }
+  if (!detailFxEnsure()) return;
+  dfx.active = true;
+  const span = Math.max(1, d.offsetHeight - window.innerHeight + 60);
+  const p = Math.max(0, Math.min(1, (60 - r.top) / span));
+  const n = dfx.order.length;
+  atoms.forEach((a, k) => {
+    if (!a.isActive) return;
+    if (k === dfx.seed) { a.targetScale = 1.6; a.hot = 0.9; return; }
+    const g = Math.max(0, Math.min(1, p * (n + 1) - dfx.rank[k]));
+    a.targetScale = 0.14 + 0.86 * g;
+    a.hot = 0;
+  });
+  bonds.forEach(b => {
+    if (b.leaving) return;
+    const grown = Math.min(atoms[b.a].targetScale, atoms[b.b].targetScale) > 0.6;
+    b.targetOpacity = grown ? ((b.a === dfx.seed || b.b === dfx.seed) ? 0.8 : 0.4) : 0.07;
+  });
+  if (p > 0.985 && !dfx.done) { dfx.done = true; crystalPulse(1); }
+  if (p < 0.9) dfx.done = false;
+}
+
+function detailFxRelease() {
+  if (!dfx) return;
+  dfx.active = false;
+  atoms.forEach(a => { if (a.isActive) a.targetScale = 1; a.hot = 0; });
+  bonds.forEach(b => { if (!b.leaving) b.targetOpacity = 0.4; });
+}
+
+function detailFxStop() {
+  if (!dfx) return;
+  window.removeEventListener('scroll', detailFxSchedule);
+  detailFxRelease();
+  dfx = null;
+}
+
+/* ---- Phones and small windows: the menu, and the tap version of the project dive ---- */
+let lastTouch = null;
+document.addEventListener('pointerdown', e => { lastTouch = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true, capture: true });
+
+function touchDive(idx) {
+  openFxBusy = true;
+  setTimeout(() => { openFxBusy = false; }, 3000);
+  const rows = $$('#projectsList .proj-row');
+  const row = document.querySelector('#projectsList .proj-row[data-idx="' + idx + '"]');
+  const i = row ? Array.prototype.indexOf.call(rows, row) : -1;
+  const k = i < 0 ? -1 : atomForIndex(i, rows.length);
+  if (k >= 0 && atoms[k].isActive) { atoms[k].targetScale = 2.4; atoms[k].hot = 2; }
+  crystalPulse(1);
+  portalDive(lastTouch.x, lastTouch.y, () => {
+    openProjectNow(idx);
+    const d = $('#projDetail');
+    if (lenis) lenis.scrollTo(d, { offset: -60, immediate: true });
+    else window.scrollTo(0, d.getBoundingClientRect().top + window.scrollY - 60);
+  });
+}
+
+(function () {
+  const btn = document.getElementById('menuBtn');
+  const sheet = document.getElementById('menuSheet');
+  if (!btn || !sheet) return;
+  function setMenu(on) {
+    document.body.classList.toggle('menu-open', on);
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    btn.querySelector('.menu-label').textContent = on ? 'Close' : 'Menu';
+    sheet.setAttribute('aria-hidden', on ? 'false' : 'true');
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+  }
+  btn.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
+  sheet.addEventListener('click', e => { if (e.target.closest('button')) setMenu(false); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  window.addEventListener('resize', () => { if (window.innerWidth > 800) setMenu(false); });
+})();
+
+function crystalPulse(v) { window.__pulseAmt = Math.max(window.__pulseAmt || 0, v); }
+
+function scrambleNum(el) {
+  const fin = el.dataset.t || el.textContent;
+  el.dataset.t = fin;
+  clearInterval(el._sc);
+  let n = 0;
+  el._sc = setInterval(() => {
+    n++;
+    el.textContent = n >= 9 ? fin : fin.replace(/[0-9]/g, () => Math.floor(Math.random() * 10));
+    if (n >= 9) clearInterval(el._sc);
+  }, 38);
+}
+
+(function () {
+  const list = document.getElementById('projectsList');
+  const skills = document.getElementById('skillsTable');
+  if (list) {
+    list.addEventListener('mouseover', e => {
+      const row = e.target.closest ? e.target.closest('.proj-row') : null;
+      if (!row || (e.relatedTarget && row.contains(e.relatedTarget))) return;
+      const old = row.querySelector('.indent');
+      if (old) old.remove();
+      const r = row.getBoundingClientRect();
+      row.insertAdjacentHTML('beforeend', `<svg class='indent' style='left:${Math.round(e.clientX - r.left)}px;top:${Math.round(e.clientY - r.top)}px' viewBox='-28 -28 56 56' aria-hidden='true'><path class='ind-d' d='M0 -9L9 0L0 9L-9 0Z'/><path class='ind-c' pathLength='1' d='M0 -9L0 -26'/><path class='ind-c' pathLength='1' d='M9 0L26 0'/><path class='ind-c' pathLength='1' d='M0 9L0 26'/><path class='ind-c' pathLength='1' d='M-9 0L-26 0'/></svg>`);
+      const ind = row.querySelector('.indent');
+      setTimeout(() => { if (ind && ind.parentNode) ind.remove(); }, 2600);
+      const num = row.querySelector('.num');
+      if (num) scrambleNum(num);
+      crystalPulse(0.3);
+      bondStart(row);
+    });
+    list.addEventListener('mouseout', e => {
+      const row = e.target.closest ? e.target.closest('.proj-row') : null;
+      if (!row || (e.relatedTarget && row.contains(e.relatedTarget))) return;
+      const ind = row.querySelector('.indent');
+      if (ind) { ind.classList.add('out'); setTimeout(() => { if (ind.parentNode) ind.remove(); }, 300); }
+      bondStop();
+    });
+  }
+  if (skills) {
+    skills.addEventListener('mouseover', e => {
+      const row = e.target.closest ? e.target.closest('.skills-row') : null;
+      if (!row || (e.relatedTarget && row.contains(e.relatedTarget))) return;
+      crystalPulse(0.6);
+    });
+  }
+})();
+
 function renderAll() {
   renderHero();
   renderAbout();
