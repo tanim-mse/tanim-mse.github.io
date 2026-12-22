@@ -1677,6 +1677,7 @@ body.menu-open .menu-sheet button:nth-child(5) { transition-delay: 320ms; }
 .menu-sheet .menu-foot { margin-top: 28px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--paper-faint); }
 @media (max-width: 800px) { .menu-btn { display: inline-flex; } .menu-sheet { display: flex; } }
 @media (max-width: 700px) { .proj-row { grid-template-columns: 58px 1fr 24px; } .proj-row .num { white-space: nowrap; font-size: 10px; letter-spacing: 0.06em; } }
+.crystal-label .phase .gr { text-transform: none; }
 /* ---- the fixed section label (bottom-left): a soft dark pool behind it, so text passing under it does not collide ---- */
 .chrome-rail::before { content: ''; position: absolute; left: -30px; top: -34px; right: -90px; bottom: -26px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 28% 55%, rgba(10, 10, 20, 0.94) 0%, rgba(10, 10, 20, 0.8) 40%, rgba(10, 10, 20, 0) 72%); }
 @media (prefers-reduced-motion: reduce) {
@@ -2462,6 +2463,13 @@ function atomArrive(a) {
   return Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / 7);
 }
 
+let crystalLabelSeq = 0;
+
+/* wraps Greek letters so the capital-letters style of the caption leaves them as they are (a gamma stays a gamma) */
+function greekSafe(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/[\u03b1-\u03c9]/g, `<span class='gr'>$&</span>`);
+}
+
 function morphTo(structureFn) {
   if (!structureFn) return;
   const s = structureFn();
@@ -2510,10 +2518,13 @@ function morphTo(structureFn) {
   const phase = $('#crystalPhase');
   const formula = $('#crystalFormula');
   if (phase && formula) {
+    const labelId = ++crystalLabelSeq;
+    if (gsap.killTweensOf) gsap.killTweensOf([phase, formula]);
     gsap.to([phase, formula], {
       opacity: 0, duration: 0.3,
       onComplete: () => {
-        phase.textContent = s.name;
+        if (labelId !== crystalLabelSeq) return;
+        phase.innerHTML = greekSafe(s.name);
         formula.textContent = s.formula;
         gsap.to([phase, formula], { opacity: 1, duration: 0.5, delay: 0.1 });
       }
