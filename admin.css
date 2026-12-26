@@ -1134,3 +1134,11 @@ h1,h2,h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.02
   .contact-link-row { grid-template-columns: 1fr 1fr; }
   .contact-link-row .cl-url { grid-column: 1 / -1; }
 }
+
+/* Show on site switches under the contact link fields */
+.show-switch { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.78rem; color: #94a3b8; cursor: pointer; user-select: none; }
+.show-switch input { display: none; }
+.show-switch .sw { position: relative; width: 30px; height: 16px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); transition: background 0.2s; }
+.show-switch .sw::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #94a3b8; transition: transform 0.2s, background 0.2s; }
+.show-switch input:checked + .sw { background: rgba(124, 58, 237, 0.55); }
+.show-switch input:checked + .sw::after { transform: translateX(14px); background: #e9d5ff; }

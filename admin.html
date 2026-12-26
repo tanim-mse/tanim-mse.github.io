@@ -386,7 +386,7 @@ if (window.top !== window.self) {
           <div class="field-group full"><label class="field-label">Hero Label <span class="field-hint">(above your name)</span></label><input type="text" class="field-input" id="f_heroLabel" oninput="markUnsaved()"></div>
           <div class="field-group full"><label class="field-label">Subtitle</label><textarea class="field-textarea" id="f_subtitle" rows="2" oninput="markUnsaved()"></textarea></div>
           <div class="field-group full"><label class="field-label">Typewriter Roles <span class="field-hint">one per line</span></label><textarea class="field-textarea" id="f_twWords" rows="5" oninput="markUnsaved()"></textarea></div>
-          <div class="field-group"><label class="field-label">Profile Photo</label>
+          <div class="field-group" style="display:none"><label class="field-label">Profile Photo</label>
             <div style="display:flex;flex-direction:column;gap:10px">
               <div style="display:flex;align-items:center;gap:12px">
                 <div id="photoPreview" style="width:64px;height:64px;border-radius:50%;background:rgba(124,58,237,0.15);border:2px solid rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;font-size:1.5rem;color:#c4b5fd">T</div>
@@ -465,7 +465,7 @@ if (window.top !== window.self) {
 
       <!-- CONTACT -->
       <div class="tab-pane" id="tab-contact">
-        <div class="pane-header"><h2 class="pane-title">Contact</h2><p class="pane-desc">Update contact info and social links. The Formspree form handles messages sent from the site.</p></div>
+        <div class="pane-header"><h2 class="pane-title">Contact</h2><p class="pane-desc">Update contact info and social links. Use the switch under each link to choose what shows on the site. The Formspree form handles messages sent from the site.</p></div>
         <div class="fields-grid">
           <div class="field-group full"><label class="field-label">Contact Message <span class="field-hint">the headline above the form on the site</span></label><textarea class="field-textarea" id="f_contactMsg" rows="3" oninput="markUnsaved()"></textarea></div>
           <div class="field-group"><label class="field-label">Email</label><input type="email" class="field-input" id="f_email" placeholder="you@example.com" oninput="markUnsaved()"></div>
@@ -2590,6 +2590,39 @@ function deletePublication(i) {
 window.togglePubCard = togglePubCard;
 window.updatePubCardTitle = updatePubCardTitle;
 
+const LINK_SWITCHES = [['f_email', 'email'], ['f_github', 'github'], ['f_linkedin', 'linkedin'], ['f_rg', 'researchgate'], ['f_orcid', 'orcid'], ['f_scholar', 'scholar'], ['f_twitter', 'twitter'], ['f_website', 'website']];
+const LINK_PROFILE_KEYS = ['linkedin', 'researchgate', 'orcid', 'scholar', 'twitter'];
+
+/* a "Show on site" switch under each link: switch it off to hide the link without losing the address */
+function ensureLinkSwitches() {
+  const hidden = adminData.hiddenLinks || [];
+  LINK_SWITCHES.forEach(pair => {
+    const input = document.getElementById(pair[0]);
+    if (!input) return;
+    const key = pair[1];
+    let box = document.getElementById('show_' + key);
+    if (!box) {
+      const lab = document.createElement('label');
+      lab.className = 'show-switch';
+      lab.innerHTML = "<input type='checkbox' id='show_" + key + "' onchange='markUnsaved()'><span class='sw'></span><span class='sw-txt'></span>";
+      input.insertAdjacentElement('afterend', lab);
+      box = lab.querySelector('input');
+    }
+    box.checked = hidden.indexOf(key) === -1;
+    const bare = LINK_PROFILE_KEYS.indexOf(key) !== -1 && input.value && /^(https?:\/\/)?[^\/]+\/?(in\/?)?$/i.test(input.value.trim());
+    box.parentElement.querySelector('.sw-txt').textContent = bare ? 'Not shown yet: add your account name to the address' : 'Show on site';
+  });
+}
+
+function collectLinkSwitches() {
+  const hidden = [];
+  LINK_SWITCHES.forEach(pair => {
+    const box = document.getElementById('show_' + pair[1]);
+    if (box && !box.checked) hidden.push(pair[1]);
+  });
+  adminData.hiddenLinks = hidden;
+}
+
 function loadContact() {
   const D=adminData;
   document.getElementById('f_contactMsg').value=D.contactMessage||'';
@@ -2603,6 +2636,7 @@ function loadContact() {
   if(document.getElementById('f_twitter')) document.getElementById('f_twitter').value=D.twitter||'';
   if(document.getElementById('f_website')) document.getElementById('f_website').value=D.website||'';
   loadContactLinks();
+  ensureLinkSwitches();
 }
 
 // ── Custom contact links ──────────────────────────────────────
@@ -2709,6 +2743,7 @@ function collectCurrentTab() {
       if(g('f_website')!==null) adminData.website=g('f_website');
       if(g('f_formspree')!==null) adminData.formspreeID=g('f_formspree');
       collectContactLinks();
+      collectLinkSwitches();
     }
   }
   else if(currentTab==='appearance'){adminData.appearance=adminData.appearance||{};adminData.appearance.accentColor=g('f_accentColor');adminData.appearance.fontSize=g('f_fontSize');}

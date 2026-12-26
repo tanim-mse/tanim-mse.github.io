@@ -1678,6 +1678,10 @@ body.menu-open .menu-sheet button:nth-child(5) { transition-delay: 320ms; }
 @media (max-width: 800px) { .menu-btn { display: inline-flex; } .menu-sheet { display: flex; } }
 @media (max-width: 700px) { .proj-row { grid-template-columns: 58px 1fr 24px; } .proj-row .num { white-space: nowrap; font-size: 10px; letter-spacing: 0.06em; } }
 .crystal-label .phase .gr { text-transform: none; }
+/* ---- About: text only, kept to the left so the crystal stays clear ---- */
+.about-grid { grid-template-columns: minmax(0, 1fr); }
+.about-prose, .about-meta { max-width: min(64ch, 54vw); }
+@media (max-width: 900px) { .about-prose, .about-meta { max-width: none; } }
 /* ---- the fixed section label (bottom-left): a soft dark pool behind it, so text passing under it does not collide ---- */
 .chrome-rail::before { content: ''; position: absolute; left: -30px; top: -34px; right: -90px; bottom: -26px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 28% 55%, rgba(10, 10, 20, 0.94) 0%, rgba(10, 10, 20, 0.8) 40%, rgba(10, 10, 20, 0) 72%); }
 @media (prefers-reduced-motion: reduce) {
@@ -2678,17 +2682,29 @@ function scrollToSection(id) {
 let currentSection = 'hero';
 const sections = ['hero', 'about', 'skills', 'projects', 'research', 'contact'];
 
-const obs = new IntersectionObserver(entries => {
-  entries.forEach(en => {
-    if (en.isIntersecting && en.intersectionRatio > 0.4) {
-      const id = en.target.dataset.section;
-      if (id && id !== currentSection) {
-        currentSection = id;
-        onSectionChange(id);
-      }
-    }
+/* Each section used to decide on its own when it was active, so near a boundary two sections could both claim it and the crystal
+   flipped back and forth. Now one rule decides: the section that sits on the middle line of the screen. */
+let pickRaf = 0;
+function pickSectionByCenter() {
+  pickRaf = 0;
+  const cy = window.innerHeight * 0.5;
+  let found = null;
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.top <= cy && r.bottom > cy) found = id;
   });
-}, { threshold: [0.4, 0.5, 0.6] });
+  if (found && found !== currentSection) {
+    currentSection = found;
+    onSectionChange(found);
+  }
+}
+function schedulePick() { if (!pickRaf) pickRaf = requestAnimationFrame(pickSectionByCenter); }
+window.addEventListener('scroll', schedulePick, { passive: true });
+window.addEventListener('resize', schedulePick);
+
+const obs = new IntersectionObserver(() => { schedulePick(); }, { threshold: [0.4, 0.5, 0.6] });
 
 function observeSections() {
   sections.forEach(id => {
@@ -2829,15 +2845,9 @@ function renderHero() {
 // ABOUT
 function renderAbout() {
   const d = DATA;
-  // Photo
+  // No portrait on this site: the About section is text only
   const photo = $('#aboutPhoto');
-  if (d.photoURL) {
-    photo.innerHTML = `<img src="${esc(optImg(d.photoURL, 900))}" alt="${esc(d.name || 'Portrait')}" loading="lazy" decoding="async">
-      <div class="about-photo-cap"><span>FIG. 01</span><span>${esc(d.name || 'Tanim')}</span></div>`;
-  } else {
-    photo.innerHTML = `<div class="about-photo-empty">${(d.name || 'T').charAt(0).toLowerCase()}</div>
-      <div class="about-photo-cap"><span>FIG. 01</span><span>${esc(d.name || 'Tanim')}</span></div>`;
-  }
+  if (photo && photo.parentElement) photo.parentElement.style.display = 'none';
   // Prose
   const paras = (d.bio || '').split(/\n+/).filter(Boolean);
   $('#aboutProse').innerHTML = paras.map(p => `<p>${esc(p)}</p>`).join('');
@@ -3201,14 +3211,18 @@ function renderContact() {
   const socials = $('#contactSocials');
   if (socials) {
     const items = [];
-    if (d.email)        items.push({ label: 'Email',         href: `mailto:${d.email}`,               icon: 'email' });
-    if (d.github)       items.push({ label: 'GitHub',        href: d.github,                          icon: 'github' });
-    if (d.linkedin)     items.push({ label: 'LinkedIn',      href: d.linkedin,                        icon: 'linkedin' });
-    if (d.researchgate) items.push({ label: 'ResearchGate',  href: d.researchgate,                    icon: 'researchgate' });
-    if (d.orcid)        items.push({ label: 'ORCID',         href: d.orcid,                           icon: 'orcid' });
-    if (d.scholar)      items.push({ label: 'Google Scholar',href: d.scholar,                         icon: 'scholar' });
-    if (d.twitter)      items.push({ label: 'Twitter / X',   href: d.twitter,                         icon: 'twitter' });
-    if (d.website)      items.push({ label: 'Website',       href: d.website,                         icon: 'website' });
+    const hiddenLinks = d.hiddenLinks || [];
+    const showLink = k => hiddenLinks.indexOf(k) === -1;
+    /* a profile link that is only the site address (no account name) is not a real link */
+    const bare = u => /^(https?:\/\/)?[^\/]+\/?(in\/?)?$/i.test(String(u).trim());
+    if (d.email && showLink('email'))               items.push({ label: 'Email',          href: `mailto:${d.email}`, icon: 'email' });
+    if (d.github && showLink('github'))             items.push({ label: 'GitHub',         href: d.github,            icon: 'github' });
+    if (d.linkedin && showLink('linkedin') && !bare(d.linkedin))             items.push({ label: 'LinkedIn',       href: d.linkedin,     icon: 'linkedin' });
+    if (d.researchgate && showLink('researchgate') && !bare(d.researchgate)) items.push({ label: 'ResearchGate',   href: d.researchgate, icon: 'researchgate' });
+    if (d.orcid && showLink('orcid') && !bare(d.orcid))                      items.push({ label: 'ORCID',          href: d.orcid,        icon: 'orcid' });
+    if (d.scholar && showLink('scholar') && !bare(d.scholar))                items.push({ label: 'Google Scholar', href: d.scholar,      icon: 'scholar' });
+    if (d.twitter && showLink('twitter') && !bare(d.twitter))                items.push({ label: 'Twitter / X',    href: d.twitter,      icon: 'twitter' });
+    if (d.website && showLink('website'))           items.push({ label: 'Website',        href: d.website,           icon: 'website' });
     if (d.cvLink && d.cvLink !== '#') items.push({ label: 'CV · Résumé', href: d.cvLink, icon: 'cv' });
     // Custom links added via admin
     (d.contactLinks || []).forEach(lnk => {
