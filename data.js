@@ -3231,7 +3231,15 @@ const DEFAULT_DATA = {
   "twitter": "",
   "website": "",
   "formspreeID": "xlgowqby",
-  "contactLinks": []
+  "contactLinks": [],
+  "hiddenLinks": [
+    "linkedin",
+    "researchgate",
+    "orcid",
+    "scholar",
+    "twitter",
+    "website"
+  ]
 };
 
 function getData() {
