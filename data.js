@@ -3219,8 +3219,8 @@ const DEFAULT_DATA = {
   "publications": [],
   "email": "tanim97@proton.me",
   "github": "https://github.com/tanim-mse",
-  "linkedin": "https://linkedin.com/in/",
-  "researchgate": "https://researchgate.net/",
+  "linkedin": "",
+  "researchgate": "",
   "contactMessage": "Have a research idea, collaboration opportunity, or just want to talk materials science? I'd love to hear from you.",
   "appearance": {
     "accentColor": "#06b6d4",
@@ -3230,7 +3230,8 @@ const DEFAULT_DATA = {
   "scholar": "",
   "twitter": "",
   "website": "",
-  "formspreeID": "xlgowqby"
+  "formspreeID": "xlgowqby",
+  "contactLinks": []
 };
 
 function getData() {
