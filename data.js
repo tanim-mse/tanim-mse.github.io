@@ -39,7 +39,8 @@ const DEFAULT_DATA = {
         "Origin Pro",
         "AutoCAD",
         "Davinci Resolve",
-        "MS Office"
+        "MS Office",
+        "ImageJ"
       ]
     },
     {
