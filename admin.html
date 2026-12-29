@@ -467,6 +467,8 @@ if (window.top !== window.self) {
       <div class="tab-pane" id="tab-contact">
         <div class="pane-header"><h2 class="pane-title">Contact</h2><p class="pane-desc">Update contact info and social links. Use the switch under each link to choose what shows on the site. The Formspree form handles messages sent from the site.</p></div>
         <div class="fields-grid">
+<div class="field-group full"><label class="field-label">Currently <span class="field-hint">one short line on the first page, empty = hidden</span></label><input class="field-input" id="f_currently"></div>
+<div class="field-group full"><label class="field-label">Visit counter code <span class="field-hint">your GoatCounter code, empty = off</span></label><input class="field-input" id="f_goat"></div>
           <div class="field-group full"><label class="field-label">Contact Message <span class="field-hint">the headline above the form on the site</span></label><textarea class="field-textarea" id="f_contactMsg" rows="3" oninput="markUnsaved()"></textarea></div>
           <div class="field-group"><label class="field-label">Email</label><input type="email" class="field-input" id="f_email" placeholder="you@example.com" oninput="markUnsaved()"></div>
           <div class="field-group"><label class="field-label">Formspree ID <span class="field-hint">e.g. xlgowqby — from your Formspree form URL</span></label><input type="text" class="field-input" id="f_formspree" placeholder="xlgowqby" oninput="markUnsaved()"></div>
@@ -2626,6 +2628,7 @@ function collectLinkSwitches() {
 function loadContact() {
   const D=adminData;
   document.getElementById('f_contactMsg').value=D.contactMessage||'';
+document.getElementById('f_currently').value=D.currently||'';document.getElementById('f_goat').value=D.goatcounter||'';
   document.getElementById('f_email').value=D.email||'';
   document.getElementById('f_formspree').value=D.formspreeID||'';
   document.getElementById('f_github').value=D.github||'';
@@ -2733,6 +2736,7 @@ function collectCurrentTab() {
   else if(currentTab==='contact'){
     if(g('f_email')!==null){
       adminData.contactMessage=g('f_contactMsg');
+adminData.currently=g('f_currently');adminData.goatcounter=g('f_goat');
       adminData.email=g('f_email');
       adminData.github=g('f_github');
       adminData.linkedin=g('f_linkedin');

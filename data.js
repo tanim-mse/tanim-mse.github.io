@@ -388,11 +388,7 @@ const DEFAULT_DATA = {
           "id": "ovmjtl31krmmolg6hd0",
           "content": "8.1 Mean Diagonal"
         },
-        {
-          "type": "paragraph",
-          "id": "7y22cgz5ewmolg6hd0",
-          "content": ""
-        },
+        
         {
           "type": "formula",
           "id": "qmiom1wtwvmolg6hd0",
@@ -964,7 +960,7 @@ const DEFAULT_DATA = {
       "title": "Electrodeposition of Cu on a Metal Substrate",
       "excerpt": "1. To understand the principles of electrodeposition.2. To coat a metal substrate with Cu using electroplating.3. To study th…",
       "featuredImage": "",
-      "tags": "Cu, Metal substrate, Electrodepostion",
+      "tags": "Cu, Metal substrate, Electrodeposition",
       "link": "#",
       "date": "Apr 2026",
       "status": "Completed",
@@ -2550,7 +2546,7 @@ const DEFAULT_DATA = {
       ]
     },
     {
-      "title": "Measurement of Chemical Resistivity of Glass Sample",
+      "title": "Measurement of Chemical Resistance of Glass Sample",
       "excerpt": "To determine the chemical resistivity (chemical durability) of glass samples by measuring their weight change after immersion i…",
       "featuredImage": "",
       "tags": "Glass, Academic, Gravimetric Method",
@@ -2825,7 +2821,7 @@ const DEFAULT_DATA = {
       "title": "An Overview of the Raw Materials Used for Ceramic Bodies",
       "excerpt": "This experiment presented a comprehensive study of the commonly used raw materials for ceramic body preparation. Various cerami…",
       "featuredImage": "https://res.cloudinary.com/dr2b6pzux/image/upload/v1775414881/h98zhmsrjfhuir1c0unp.jpg",
-      "tags": "Raw Materials, Ceramics, Academics",
+      "tags": "Raw Materials, Ceramics, Academic",
       "link": "#",
       "date": "Apr 2026",
       "status": "Completed",
